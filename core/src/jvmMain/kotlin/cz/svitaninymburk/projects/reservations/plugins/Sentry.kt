@@ -4,6 +4,9 @@ import cz.svitaninymburk.projects.reservations.BuildInfo
 import io.ktor.server.application.Application
 import io.ktor.server.application.log
 import io.sentry.Sentry
+import cz.svitaninymburk.projects.reservations.util.scrubBreadcrumb
+import cz.svitaninymburk.projects.reservations.util.scrubSentryEvent
+import cz.svitaninymburk.projects.reservations.util.scrubSentryTransaction
 
 /**
  * Sentry se zapíná jen když je v prostředí DSN (na serveru v /opt/reservations/.env).
@@ -26,6 +29,10 @@ fun Application.configureSentry() {
         options.environment = System.getenv("SENTRY_ENVIRONMENT")?.takeIf { it.isNotBlank() } ?: "production"
         options.release = release
         options.isDebug = false
+        // Platí i pro logback appender — posílá přes stejný globální Sentry.
+        options.setBeforeSend { event, _ -> scrubSentryEvent(event) }
+        options.setBeforeSendTransaction { transaction, _ -> scrubSentryTransaction(transaction) }
+        options.setBeforeBreadcrumb { breadcrumb, _ -> scrubBreadcrumb(breadcrumb) }
     }
     log.info("Sentry zapnuto: release $release, environment ${System.getenv("SENTRY_ENVIRONMENT") ?: "production"}")
 }
