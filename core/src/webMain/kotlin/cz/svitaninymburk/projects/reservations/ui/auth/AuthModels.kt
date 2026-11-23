@@ -4,6 +4,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import cz.svitaninymburk.projects.reservations.RpcSerializersModules
+import cz.svitaninymburk.projects.reservations.analytics.Analytics
+import cz.svitaninymburk.projects.reservations.analytics.SIGN_UP_EVENT
 import cz.svitaninymburk.projects.reservations.error.localizedMessage
 import cz.svitaninymburk.projects.reservations.service.AuthServiceInterface
 import cz.svitaninymburk.projects.reservations.service.UserServiceInterface
@@ -73,6 +75,7 @@ class RegisterModel(
             localize = { it.localizedMessage(currentStrings) },
             block = { auth.register(email, password, name, surname) },
             onSuccess = {
+                Analytics.event(SIGN_UP_EVENT, mapOf("method" to "email"))
                 submit(
                     localize = { it.localizedMessage(currentStrings) },
             block = { auth.login(email, password) },

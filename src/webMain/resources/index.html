@@ -10,6 +10,106 @@
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400..700&display=swap">
     <base href="/">
     <link rel="stylesheet" href="tailwindcss.css">
+    <script>
+        // Google Analytics — stejná property jako www.svitaninymburk.cz (cookie _ga je společná
+        // pro celou doménu, takže je vidět cesta z webu až k rezervaci). Aplikace to ovládá přes
+        // window.svitaniAnalytics (core: analytics/Analytics.kt).
+        //  - Skript Googlu se stáhne až po souhlasu návštěvníka; do té doby se nic neměří ani neukládá.
+        //  - Jeden souhlas pokrývá analytiku i měření reklam: s ním smí GA předat rezervace (key event
+        //    generate_lead) do Google Ads jako konverze. Personalizace reklam (remarketing) zůstává
+        //    zakázaná — o tu jsme návštěvníka nežádali.
+        //  - Stránky posílá aplikace sama s cestou bez tokenů a ID (page_location se přepisuje přes
+        //    `set`, aby ji nesly i automatické události). V GA proto musí být u datového streamu
+        //    vypnuté „Page changes based on browser history events“, jinak by odcházela celá URL.
+        //  - Mimo produkční doménu se do GA nic neposílá, jen se vypisuje do konzole.
+        (function () {
+            var MEASUREMENT_ID = 'G-EDSW67DEN6';
+            var CONSENT_KEY = 'analytics-consent';
+            var LIVE = location.hostname === 'rezervace.svitaninymburk.cz';
+            var started = false;
+            var lastLocation = null;
+
+            window.dataLayer = window.dataLayer || [];
+            function gtag() { window.dataLayer.push(arguments); }
+
+            function storedConsent() {
+                try { return localStorage.getItem(CONSENT_KEY); } catch (e) { return null; }
+            }
+
+            function ensureStarted() {
+                if (started || !LIVE) return;
+                started = true;
+                gtag('consent', 'default', {
+                    analytics_storage: 'granted',
+                    ad_storage: 'granted',
+                    ad_user_data: 'granted',
+                    ad_personalization: 'denied'
+                });
+                gtag('js', new Date());
+                gtag('config', MEASUREMENT_ID, { send_page_view: false });
+                var script = document.createElement('script');
+                script.async = true;
+                script.src = 'https://www.googletagmanager.com/gtag/js?id=' + MEASUREMENT_ID;
+                document.head.appendChild(script);
+            }
+
+            function send(name, params) {
+                if (storedConsent() !== 'granted') return;
+                if (!LIVE) { console.debug('[analytics]', name, params); return; }
+                ensureStarted();
+                gtag('event', name, params);
+            }
+
+            // Odkud návštěvník přišel. Z vlastní domény jen origin — plná adresa by nesla token.
+            function initialReferrer() {
+                var ref = document.referrer;
+                if (!ref) return '';
+                return ref.indexOf(location.origin) === 0 ? location.origin + '/' : ref;
+            }
+
+            // _ga* = Analytics, _gcl_* = konverze Google Ads.
+            function deleteGoogleCookies() {
+                document.cookie.split(';').forEach(function (cookie) {
+                    var name = cookie.split('=')[0].trim();
+                    if (name === '_ga' || name.indexOf('_ga_') === 0 || name.indexOf('_gcl_') === 0) {
+                        var expired = name + '=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/';
+                        document.cookie = expired;
+                        document.cookie = expired + '; domain=.svitaninymburk.cz';
+                    }
+                });
+            }
+
+            window.svitaniAnalytics = {
+                consent: storedConsent,
+                setConsent: function (granted) {
+                    try { localStorage.setItem(CONSENT_KEY, granted ? 'granted' : 'denied'); } catch (e) {}
+                    if (!granted && started) {
+                        gtag('consent', 'update', {
+                            analytics_storage: 'denied',
+                            ad_storage: 'denied',
+                            ad_user_data: 'denied'
+                        });
+                        deleteGoogleCookies();
+                    }
+                },
+                pageView: function (path) {
+                    var pageLocation = location.origin + path;
+                    var params = {
+                        page_location: pageLocation,
+                        page_referrer: lastLocation || initialReferrer(),
+                        page_title: document.title
+                    };
+                    if (storedConsent() !== 'granted') return;
+                    lastLocation = pageLocation;
+                    if (LIVE) { ensureStarted(); gtag('set', params); }
+                    send('page_view', params);
+                },
+                event: function (name, paramsJson) {
+                    send(name, JSON.parse(paramsJson));
+                }
+            };
+        })();
+    </script>
     <script src="reservations.js"></script>
 </head>
 <body>

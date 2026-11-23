@@ -3,6 +3,9 @@ package cz.svitaninymburk.projects.reservations.ui.reservation
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import cz.svitaninymburk.projects.reservations.analytics.Analytics
+import cz.svitaninymburk.projects.reservations.analytics.reservationEventName
+import cz.svitaninymburk.projects.reservations.analytics.reservationEventParams
 import cz.svitaninymburk.projects.reservations.error.ReservationError
 import cz.svitaninymburk.projects.reservations.error.localizedMessage
 import cz.svitaninymburk.projects.reservations.reservation.Reservation
@@ -60,7 +63,13 @@ abstract class ReservationSubmittingModel(
             isSubmitting = true
             try {
                 submitter.submit(target, formData, userId, acknowledgedDuplicate)
-                    .onRight { onReserved(it) }
+                    .onRight { reservation ->
+                        Analytics.event(
+                            reservationEventName(formData.asWaitlist),
+                            reservationEventParams(target, reservation, formData.asWaitlist),
+                        )
+                        onReserved(reservation)
+                    }
                     .onLeft { error ->
                         if (error is ReservationError.AlreadyReserved) {
                             duplicatePrompt.show(error.scope, target, formData)

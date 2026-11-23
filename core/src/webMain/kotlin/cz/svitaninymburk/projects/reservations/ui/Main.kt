@@ -4,6 +4,7 @@ import cz.svitaninymburk.projects.reservations.LocalWebFeatures
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -14,6 +15,7 @@ import app.softwork.routingcompose.Router
 import cz.svitaninymburk.projects.reservations.HeaderLink
 import cz.svitaninymburk.projects.reservations.PageContext
 import cz.svitaninymburk.projects.reservations.WebFeature
+import cz.svitaninymburk.projects.reservations.analytics.Analytics
 import cz.svitaninymburk.projects.reservations.i18n.strings
 import cz.svitaninymburk.projects.reservations.ui.admin.AdminDashboardScreen
 import cz.svitaninymburk.projects.reservations.ui.admin.AdminLayout
@@ -48,6 +50,7 @@ import cz.svitaninymburk.projects.reservations.user.User
 import dev.kilua.core.IComponent
 import dev.kilua.html.a
 import dev.kilua.html.aside
+import dev.kilua.html.button
 import dev.kilua.html.div
 import dev.kilua.html.footer
 import dev.kilua.html.main
@@ -66,6 +69,8 @@ fun IComponent.MainLayout(features: List<WebFeature> = emptyList()) {
     val headerLinks = visibleHeaderLinks(features, session)
 
     LaunchedEffect(Unit) { session.refresh() }
+    // Admin se neměří. SideEffect proběhne dřív, než se rozběhne LaunchedEffect s page_view.
+    SideEffect { Analytics.isSuppressed = session.isAdmin }
 
     // Admin menu je hluboko v layoutu; moduly se k němu dostanou přes CompositionLocal.
     CompositionLocalProvider(LocalWebFeatures provides features) {
@@ -533,6 +538,9 @@ private fun IComponent.UserShell(
     val currentStrings by strings
     // Obal patří k shellu, ne k větvi routeru: bez flex sloupce nemá main co
     // roztáhnout a patička by u krátké stránky visela uprostřed.
+    // Jedna page_view na adresu; query parametry (filtr přehledu) novou stránku nedělají.
+    LaunchedEffect(currentPath) { Analytics.pageView(currentPath) }
+
     div(className = "min-h-screen flex flex-col bg-base-100 text-base-content") {
         AppHeader(
             user = user,
@@ -549,10 +557,17 @@ private fun IComponent.UserShell(
             onNavigateToAdmin = onNavigateToAdmin,
         )
         main(className = "flex-grow") { content() }
+        ConsentBanner()
         footer(className = "footer footer-center p-8 text-base-content/50") {
             aside {
                 a(href = "#", className = "link link-hover") { +currentStrings.contact }
                 a(href = "/privacy", className = "link link-hover") { +currentStrings.privacyPolicyLink }
+                if (Analytics.isAvailable && !Analytics.isSuppressed) {
+                    button(className = "link link-hover") {
+                        +currentStrings.cookieSettingsLink
+                        onClick { Analytics.reopenConsent() }
+                    }
+                }
                 p { +currentStrings.copyright }
             }
         }

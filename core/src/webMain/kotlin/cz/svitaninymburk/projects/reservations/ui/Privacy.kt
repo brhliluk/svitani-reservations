@@ -21,6 +21,7 @@ fun IComponent.PrivacyScreen() {
         PrivacySection(strings.privacyPurposeHeading, strings.privacyPurposeBody)
         PrivacySection(strings.privacyRecipientsHeading, strings.privacyRecipientsBody)
         PrivacySection(strings.privacyRetentionHeading, strings.privacyRetentionBody)
+        PrivacySection(strings.privacyCookiesHeading, strings.privacyCookiesBody)
         PrivacySection(strings.privacyRightsHeading, strings.privacyRightsBody)
         PrivacySection(strings.privacyContactHeading, strings.privacyContactBody)
     }

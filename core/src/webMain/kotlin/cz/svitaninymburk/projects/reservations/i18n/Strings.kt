@@ -768,6 +768,15 @@ interface AppStrings : ErrorStrings {
     val privacyContactHeading: String
     val privacyContactBody: String
     val privacyPolicyLink: String
+    val privacyCookiesHeading: String
+    val privacyCookiesBody: String
+
+    // Cookie consent
+    val cookieBannerText: String
+    val cookieBannerAccept: String
+    val cookieBannerReject: String
+    val cookieBannerMore: String
+    val cookieSettingsLink: String
     val registrationPrivacyNote: String
 
     // Waitlist

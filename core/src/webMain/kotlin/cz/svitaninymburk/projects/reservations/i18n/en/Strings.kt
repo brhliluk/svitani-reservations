@@ -863,7 +863,7 @@ object EnStrings : AppStrings {
     override val privacyPurposeHeading = "Purpose and legal basis"
     override val privacyPurposeBody = "We process your personal data to create and manage your user account, process reservations, and send confirmation emails. The legal basis is the performance of a contract under Art. 6(1)(b) GDPR. Accounting records are retained on the basis of a legal obligation under Art. 6(1)(c) GDPR."
     override val privacyRecipientsHeading = "Data recipients"
-    override val privacyRecipientsBody = "Your data may be shared with: Google LLC (Gmail/Google Workspace) – for email delivery; FIO banka, a.s. – for pairing incoming payments with reservations."
+    override val privacyRecipientsBody = "Your data may be shared with: Google LLC (Gmail/Google Workspace) – for email delivery; Google Ireland Ltd. and Google LLC (Google Analytics, Google Ads) – for measuring site usage and ad effectiveness, only with your consent; FIO banka, a.s. – for pairing incoming payments with reservations."
     override val privacyRetentionHeading = "Data retention"
     override val privacyRetentionBody = "User account data is retained for the duration of the account or 3 years from the last activity. Reservation and payment records are retained for 5 years under Czech Accounting Act No. 563/1991 Coll."
     override val privacyRightsHeading = "Your rights"
@@ -871,6 +871,13 @@ object EnStrings : AppStrings {
     override val privacyContactHeading = "Contact"
     override val privacyContactBody = "To exercise your rights or for questions about data processing, contact us at: info@svitaninymburk.cz."
     override val privacyPolicyLink = "Privacy Policy"
+    override val privacyCookiesHeading = "Cookies, analytics and ad measurement"
+    override val privacyCookiesBody = "We use a strictly necessary cookie for signing in, which does not require consent. Only with your consent do we also use Google Analytics and Google Ads cookies to understand how the reservation system is used, to improve it and to learn which of our ads lead to a reservation. We do not personalise ads for you based on this. This involves a pseudonymous browser identifier, the pages you visit (without reservation identifiers or links from emails), device information and approximate location. Data may be transferred to Google LLC in the USA, which participates in the EU-US Data Privacy Framework. The legal basis is your consent under Art. 6(1)(a) GDPR; you can withdraw it at any time via the “Cookie settings” link in the page footer. The _ga cookies are kept for up to 2 years, the _gcl cookies for up to 90 days. Without consent, Google services are not loaded at all."
+    override val cookieBannerText = "We would like to use Google Analytics and Google Ads to measure how reservations are used and which of our ads lead to them. We only store cookies for these measurements with your consent."
+    override val cookieBannerAccept = "Allow"
+    override val cookieBannerReject = "Decline"
+    override val cookieBannerMore = "More information"
+    override val cookieSettingsLink = "Cookie settings"
     override val registrationPrivacyNote = "By registering, you acknowledge our"
 
     // Cancellation policy box
