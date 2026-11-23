@@ -19,6 +19,7 @@ object CsErrorStrings : ErrorStrings {
     override val errorMultipleSeatsNotAllowed = "U této akce lze rezervovat pouze jedno místo."
     override val errorInvalidSeatCount = "Počet míst musí být alespoň 1."
     override val errorPaymentTypeNotAllowed = "Tento způsob platby u této akce nejde použít. Vyberte prosím jiný."
+    override val errorInvalidContactEmail = "Tahle e-mailová adresa není platná, zkontrolujte ji prosím. Na adresu posíláme potvrzení rezervace a platební údaje."
     override fun errorRequiredFieldMissing(label: String) = "Vyplňte prosím povinné pole „$label“. Pokud ho ve formuláři nevidíte, načtěte stránku znovu."
     override val errorEventAlreadyFinished = "Událost již skončila"
     override val errorEventAlreadyStarted = "Událost již začala"

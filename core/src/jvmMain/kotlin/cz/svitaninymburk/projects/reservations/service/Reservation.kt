@@ -1,5 +1,6 @@
 package cz.svitaninymburk.projects.reservations.service
 
+import cz.svitaninymburk.projects.reservations.util.EmailAddress
 import cz.svitaninymburk.projects.reservations.util.nowInAppTimeZone
 import cz.svitaninymburk.projects.reservations.util.APP_TIMEZONE
 import arrow.core.Either
@@ -301,6 +302,7 @@ open class ReservationService(
 
         // Musí být před zabráním kapacity — attemptToReserveSpots ukousne místo hned
         // a odmítnutý pokus by ho už nevrátil.
+        ensureValidContactEmail(request.contactEmail)
         ensureRequiredFieldsFilled(target, request.customValues)
         ensureNoDuplicate(request.acknowledgedDuplicate) { duplicateDetector.forInstance(instance, request.contactEmail) }
 
@@ -330,6 +332,7 @@ open class ReservationService(
         ensure(series.allowMultipleSeats || request.seatCount == 1) { ReservationError.MultipleSeatsNotAllowed }
         ensurePaymentTypeAllowed(request.paymentType, series.allowedPaymentTypes)
 
+        ensureValidContactEmail(request.contactEmail)
         ensureRequiredFieldsFilled(ReservationTarget.Series(series), request.customValues)
         ensureNoDuplicate(request.acknowledgedDuplicate) { duplicateDetector.forSeries(series.id, request.contactEmail) }
 
@@ -363,6 +366,7 @@ open class ReservationService(
     ): Either<ReservationError.CreateReservation, Reservation> = either {
         ensure(requestData.seatCount >= 1) { ReservationError.InvalidSeatCount }
         ensurePaymentTypeAllowed(requestData.paymentType, target.allowedPaymentTypes)
+        ensureValidContactEmail(requestData.contactEmail)
         ensureRequiredFieldsFilled(target, requestData.customValues)
         val reference = Reference.Slot(target.serviceId, target.startDateTime, target.endDateTime)
         ensureNoDuplicate(acknowledgedDuplicate) { duplicateDetector.forSlot(reference, requestData.contactEmail) }
@@ -394,6 +398,7 @@ open class ReservationService(
         ensure(request.seatCount == 1) { ReservationError.InvalidSeatCount }
         ensurePaymentTypeAllowed(request.paymentType, instance.allowedPaymentTypes)
 
+        ensureValidContactEmail(request.contactEmail)
         ensureRequiredFieldsFilled(ReservationTarget.Instance(instance), request.customValues)
         ensureNoDuplicate(request.acknowledgedDuplicate) { duplicateDetector.forInstance(instance, request.contactEmail) }
 
@@ -424,6 +429,7 @@ open class ReservationService(
         ensure(request.seatCount == 1) { ReservationError.InvalidSeatCount }
         ensurePaymentTypeAllowed(request.paymentType, series.allowedPaymentTypes)
 
+        ensureValidContactEmail(request.contactEmail)
         ensureRequiredFieldsFilled(ReservationTarget.Series(series), request.customValues)
         ensureNoDuplicate(request.acknowledgedDuplicate) { duplicateDetector.forSeries(series.id, request.contactEmail) }
 
@@ -450,6 +456,15 @@ open class ReservationService(
     ) {
         if (requested == PaymentType.FREE) return
         ensure(requested in allowed) { ReservationError.PaymentTypeNotAllowed }
+    }
+
+    /**
+     * E-mail, na který by Simple Java Mail nic neodeslal, by znamenal uloženou rezervaci
+     * bez potvrzení a platebních údajů (KOTLIN-12). Stejné pravidlo hlídá formulář; tady
+     * je pojistka pro API a starší klienty. Stejně jako povinná pole před zabráním místa.
+     */
+    private fun Raise<ReservationError.CreateReservation>.ensureValidContactEmail(email: String) {
+        ensure(EmailAddress.isValid(email)) { ReservationError.InvalidContactEmail }
     }
 
     /**
@@ -503,7 +518,7 @@ open class ReservationService(
             registeredUserId = userId,
             seatCount = requestData.seatCount,
             contactName = requestData.contactName,
-            contactEmail = requestData.contactEmail,
+            contactEmail = requestData.contactEmail.trim(),
             contactPhone = PhoneNumber.normalize(requestData.contactPhone) ?: requestData.contactPhone,
             paymentType = if (totalPrice <= 0.0) PaymentType.FREE else payablePaymentType(requestData.paymentType, target.allowedPaymentTypes),
             customValues = requestData.customValues,
@@ -577,7 +592,7 @@ open class ReservationService(
             registeredUserId = userId,
             seatCount = requestData.seatCount,
             contactName = requestData.contactName,
-            contactEmail = requestData.contactEmail,
+            contactEmail = requestData.contactEmail.trim(),
             contactPhone = PhoneNumber.normalize(requestData.contactPhone) ?: requestData.contactPhone,
             paymentType = if (isFree) PaymentType.FREE else payablePaymentType(requestData.paymentType, target.allowedPaymentTypes),
             customValues = requestData.customValues,

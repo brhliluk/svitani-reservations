@@ -58,6 +58,11 @@ enum class DuplicateScope {
      * nepustí dál už ve formuláři; tohle je pojistka pro požadavky mimo něj.
      */
     @Serializable data class RequiredFieldMissing(val key: String, val label: String) : CreateReservation
+    /**
+     * Kontaktní e-mail, na který by se nedalo nic odeslat (viz `EmailAddress`). Rezervace
+     * by se jinak uložila a zákazník by nedostal potvrzení ani platební údaje.
+     */
+    @Serializable data object InvalidContactEmail : CreateReservation
     @Serializable data object FailedToGetAllReservations : GetAll
     @Serializable data class SystemError(val message: String) : CreateReservation
     @Serializable data object NotASeriesReservation : CancelReservation
@@ -119,6 +124,7 @@ fun ReservationError.localizedMessage(strings: ErrorStrings): String = when (thi
     is ReservationError.InvalidSeatCount -> strings.errorInvalidSeatCount
     is ReservationError.PaymentTypeNotAllowed -> strings.errorPaymentTypeNotAllowed
     is ReservationError.RequiredFieldMissing -> strings.errorRequiredFieldMissing(label)
+    is ReservationError.InvalidContactEmail -> strings.errorInvalidContactEmail
     is ReservationError.EventAlreadyFinished -> strings.errorEventAlreadyFinished
     is ReservationError.EventAlreadyStarted -> strings.errorEventAlreadyStarted
     is ReservationError.SeriesAlreadyStarted -> strings.errorSeriesAlreadyStarted

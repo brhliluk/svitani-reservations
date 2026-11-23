@@ -22,6 +22,7 @@ interface ErrorStrings {
     val errorInvalidSeatCount: String
     val errorPaymentTypeNotAllowed: String
     fun errorRequiredFieldMissing(label: String): String
+    val errorInvalidContactEmail: String
     val errorEventAlreadyFinished: String
     val errorEventAlreadyStarted: String
     val errorSeriesAlreadyStarted: String

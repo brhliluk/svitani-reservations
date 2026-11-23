@@ -791,6 +791,7 @@ object EnStrings : AppStrings {
     override val errorMultipleSeatsNotAllowed = "Only one seat can be reserved for this event."
     override val errorInvalidSeatCount = "The number of seats must be at least 1."
     override val errorPaymentTypeNotAllowed = "This payment method isn't available for this event. Please choose another one."
+    override val errorInvalidContactEmail = "This email address isn't valid, please check it. We send the reservation confirmation and payment details there."
     override fun errorRequiredFieldMissing(label: String) = "Please fill in the required field \"$label\". If you don't see it in the form, reload the page."
     override val errorEventAlreadyFinished = "Event has already ended"
     override val errorEventAlreadyStarted = "Event has already started"

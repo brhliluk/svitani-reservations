@@ -239,4 +239,45 @@ class RequiredCustomFieldsSpec {
         assertEquals("children", (missing.leftOrNull() as? ReservationError.RequiredFieldMissing)?.key)
         assertNotNull(complete.getOrNull())
     }
+
+    /**
+     * KOTLIN-12: rezervace s adresou, na kterou Simple Java Mail nic neodešle, se uložila
+     * a zákazník nedostal potvrzení ani platební údaje. Patří sem, protože jde o stejnou
+     * pojistku před zabráním místa.
+     */
+    @Test
+    fun `reservation with an unsendable contact email is rejected without taking a seat`() = runBlocking<Unit> {
+        val event = instance()
+        instanceRepo.create(event)
+        val series = series()
+        seriesRepo.create(series)
+
+        val instanceResult = service.reserveInstance(
+            instanceRequest(event.id, filled).copy(contactEmail = "gerhardova.z.@seznam.cz"),
+            userId = null,
+        )
+        val seriesResult = service.reserveSeries(
+            seriesRequest(series.id, filled).copy(contactEmail = "jan@seznam"),
+            userId = null,
+        )
+
+        assertEquals(ReservationError.InvalidContactEmail, instanceResult.leftOrNull())
+        assertEquals(ReservationError.InvalidContactEmail, seriesResult.leftOrNull())
+        assertEquals(0, instanceRepo.get(event.id)!!.occupiedSpots, "Kapacita se nesmí zabrat")
+        assertEquals(0, seriesRepo.get(series.id)!!.occupiedSpots, "Kapacita se nesmí zabrat")
+        assertTrue(reservationRepo.findAll().isEmpty(), "Nic se nesmí uložit")
+    }
+
+    @Test
+    fun `contact email is stored without surrounding whitespace`() = runBlocking<Unit> {
+        val event = instance()
+        instanceRepo.create(event)
+
+        val result = service.reserveInstance(
+            instanceRequest(event.id, filled).copy(contactEmail = "  jan@test.com "),
+            userId = null,
+        )
+
+        assertEquals("jan@test.com", assertNotNull(result.getOrNull()).contactEmail)
+    }
 }

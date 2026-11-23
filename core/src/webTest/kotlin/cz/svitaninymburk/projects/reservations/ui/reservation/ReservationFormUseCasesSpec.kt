@@ -19,6 +19,7 @@ import cz.svitaninymburk.projects.reservations.ui.reservation.usecase.formatPric
 import cz.svitaninymburk.projects.reservations.ui.reservation.usecase.initialPaymentType
 import cz.svitaninymburk.projects.reservations.ui.reservation.usecase.isCompleteWalletCode
 import cz.svitaninymburk.projects.reservations.ui.reservation.usecase.isContactValid
+import cz.svitaninymburk.projects.reservations.ui.reservation.usecase.showsEmailError
 import cz.svitaninymburk.projects.reservations.ui.reservation.usecase.showsPaymentTypePicker
 import cz.svitaninymburk.projects.reservations.ui.reservation.usecase.submittedSeatCount
 import cz.svitaninymburk.projects.reservations.ui.reservation.usecase.timeMultiplierHours
@@ -113,6 +114,21 @@ class ReservationFormValidationSpec {
         assertFalse(isContactValid("Jan", "  ", "jan@example.com", "+420123456789"))
         assertFalse(isContactValid("Jan", "Novák", "jan-bez-zavinace", "+420123456789"))
         assertFalse(isContactValid("Jan", "Novák", "jan@example.com", "nesmysl"))
+    }
+
+    /** KOTLIN-12: tečku před zavináčem formulář pustil a potvrzení nešlo odeslat. */
+    @Test
+    fun contactRejectsEmailThatCannotBeSentTo() {
+        assertFalse(isContactValid("Zuzana", "Gerhardová", "gerhardova.z.@seznam.cz", "+420123456789"))
+        assertFalse(isContactValid("Jan", "Novák", "jan@seznam", "+420123456789"))
+    }
+
+    @Test
+    fun emailErrorShowsOnlyAfterLeavingTheField() {
+        assertFalse(showsEmailError("gerhardova.z.@seznam.cz", touched = false), "no error while typing")
+        assertTrue(showsEmailError("gerhardova.z.@seznam.cz", touched = true))
+        assertFalse(showsEmailError("", touched = true), "empty field is just incomplete, not wrong")
+        assertFalse(showsEmailError("jana@seznam.cz", touched = true))
     }
 
     @Test

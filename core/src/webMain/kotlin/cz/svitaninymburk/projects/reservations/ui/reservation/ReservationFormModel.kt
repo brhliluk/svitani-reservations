@@ -1,5 +1,6 @@
 package cz.svitaninymburk.projects.reservations.ui.reservation
 
+import cz.svitaninymburk.projects.reservations.ui.reservation.usecase.showsEmailError
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
@@ -50,6 +51,8 @@ class ReservationFormModel(
     var firstName by mutableStateOf(user?.name.orEmpty()); private set
     var lastName by mutableStateOf(user?.surname.orEmpty()); private set
     var email by mutableStateOf(user?.email.orEmpty()); private set
+    private var emailTouched by mutableStateOf(false)
+    val showsEmailError: Boolean get() = showsEmailError(email, emailTouched)
     var phone by mutableStateOf(""); private set
 
     var seats by mutableIntStateOf(target.clampSeatCount(initialSeats)); private set
@@ -101,6 +104,8 @@ class ReservationFormModel(
     fun setFirstName(value: String) { firstName = value }
     fun setLastName(value: String) { lastName = value }
     fun setPhone(value: String) { phone = value }
+
+    fun markEmailTouched() { emailTouched = true }
 
     /** Telefon se po odchodu z pole srovná do jednoho tvaru. */
     fun normalizePhone() {

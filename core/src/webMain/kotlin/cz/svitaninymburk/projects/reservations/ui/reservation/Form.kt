@@ -164,12 +164,29 @@ fun IComponent.ReservationModal(
                             span(className = "label-text") { +currentStrings.emailLabel }
                             span(className = "text-error") { +"*" }
                         }
-                        text(value = model.email, type = InputType.Email, className = "input input-bordered input-lg sm:input-md w-full", name = "email") {
+                        // Celé názvy tříd — Tailwind skenuje zdrojáky, složenou třídu by nenašel.
+                        val emailClass = if (model.showsEmailError) {
+                            "input input-bordered input-error input-lg sm:input-md w-full"
+                        } else {
+                            "input input-bordered input-lg sm:input-md w-full"
+                        }
+                        text(value = model.email, type = InputType.Email, className = emailClass, name = "email") {
                             id("reservation-email")
                             autocomplete(Autocomplete.Email)
                             placeholder(currentStrings.emailHint)
                             attribute("aria-required", "true")
+                            attribute("aria-invalid", model.showsEmailError.toString())
+                            if (model.showsEmailError) attribute("aria-describedby", "reservation-email-error")
                             onInput { model.setEmail(value ?: "") }
+                            onEvent<Event>("blur") { model.markEmailTouched() }
+                        }
+                        if (model.showsEmailError) {
+                            div(className = "label") {
+                                span(className = "label-text-alt text-error") {
+                                    id("reservation-email-error")
+                                    +currentStrings.errorInvalidContactEmail
+                                }
+                            }
                         }
                     }
 

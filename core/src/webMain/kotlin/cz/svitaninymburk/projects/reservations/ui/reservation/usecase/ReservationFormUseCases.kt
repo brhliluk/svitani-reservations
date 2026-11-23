@@ -1,5 +1,6 @@
 package cz.svitaninymburk.projects.reservations.ui.reservation.usecase
 
+import cz.svitaninymburk.projects.reservations.util.EmailAddress
 import cz.svitaninymburk.projects.reservations.event.CustomFieldValue
 import cz.svitaninymburk.projects.reservations.event.PriceModifier
 import cz.svitaninymburk.projects.reservations.event.TimeRangeFieldDefinition
@@ -87,14 +88,18 @@ fun formatPriceHours(hours: Double): String {
 
 // --- Validace ---
 
+/** Chyba u e-mailu až po opuštění pole — během psaní by svítila od prvního písmene. */
+fun showsEmailError(email: String, touched: Boolean): Boolean =
+    touched && email.isNotBlank() && !EmailAddress.isValid(email)
+
 /**
- * Kontakt: jméno, příjmení, e-mail a telefon. E-mail se hlídá jen na zavináč —
- * důkladnější ověření dělá server, formulář jen nechce pustit očividný nesmysl.
+ * Kontakt: jméno, příjmení, e-mail a telefon. E-mail podle stejného pravidla jako
+ * server ([EmailAddress]) — na adresu jde potvrzení i platební údaje.
  */
 fun isContactValid(firstName: String, lastName: String, email: String, phone: String): Boolean =
     firstName.isNotBlank() &&
         lastName.isNotBlank() &&
-        email.contains("@") &&
+        EmailAddress.isValid(email) &&
         PhoneNumber.isValid(phone)
 
 fun isReservationFormValid(
