@@ -67,4 +67,19 @@ class EmailConstructionFailureSpec {
 
         assertTrue(result.isLeft(), "malformed recipient must yield Left, not throw: $result")
     }
+
+    /**
+     * Sentry KOTLIN-15: `href` nastavený až po textu odkazu streamovací builder odmítl
+     * IllegalStateException ještě při skládání HTML — reset hesla nešel odeslat vůbec.
+     * Se špatnou adresou se dojde až k odeslání a vrátí Left, bez sítě.
+     */
+    @Test
+    fun passwordResetEmailBuildsHtmlAndReturnsLeftForMalformedAddress() = runBlocking {
+        val result = service().sendPasswordResetEmail(
+            toEmail = "not-an-address;",
+            resetToken = "token",
+        )
+
+        assertTrue(result.isLeft(), "password reset must build its HTML and yield Left, not throw: $result")
+    }
 }

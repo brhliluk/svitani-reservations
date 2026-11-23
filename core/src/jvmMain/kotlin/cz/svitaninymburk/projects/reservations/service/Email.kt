@@ -329,9 +329,9 @@ class GmailEmailService(
             h1 { +s.passwordResetHeading }
 
             p { +s.passwordResetBody }
-            a {
+            // href před obsahem — viz claim e-mail níž.
+            a(href = "$appBaseUrl/reset-password/$resetToken") {
                 +s.passwordResetLinkText
-                href = "$appBaseUrl/reset-password/$resetToken"
             }
         } } })
 
