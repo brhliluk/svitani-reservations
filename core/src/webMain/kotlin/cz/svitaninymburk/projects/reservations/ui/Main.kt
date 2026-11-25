@@ -11,7 +11,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.rememberCoroutineScope
+import app.softwork.routingcompose.Path
 import app.softwork.routingcompose.Router
+import cz.svitaninymburk.projects.reservations.ui.dashboard.usecase.parseUuidOrNull
+import cz.svitaninymburk.projects.reservations.ui.lecturer.LecturerCourseScreen
+import cz.svitaninymburk.projects.reservations.ui.lecturer.LecturerEventsScreen
+import cz.svitaninymburk.projects.reservations.ui.lecturer.LecturerLessonScreen
 import cz.svitaninymburk.projects.reservations.HeaderLink
 import cz.svitaninymburk.projects.reservations.PageContext
 import cz.svitaninymburk.projects.reservations.WebFeature
@@ -385,6 +390,8 @@ private fun RoutingBuilder.publicRoutes(
         }
     }
 
+    lecturerRoutes(session, headerLinks)
+
     route("/wallet") {
         string {
             view { code ->
@@ -446,6 +453,74 @@ private fun RoutingBuilder.publicRoutes(
         LaunchedEffect(Unit) { router.navigate("/") }
     }
 }
+
+/**
+ * Lektorský přehled. Odkazy z mailů nesou `?pozvanka=<token>`, kterým si lektor
+ * připojí adresu k účtu; query se čte z routeru (Compose stav), ne z kontextu routy.
+ */
+private fun RoutingBuilder.lecturerRoutes(session: SessionModel, headerLinks: List<HeaderLink>) {
+    route("/lektor") {
+        view {
+            val router = Router.current
+            val invite = router.currentPath().inviteToken()
+            UserRoute(session, headerLinks) {
+                key(invite) {
+                    LecturerEventsScreen(
+                        session = session,
+                        inviteToken = invite,
+                        onOpen = { router.navigate(it) },
+                        onInviteDone = { router.navigate("/lektor") },
+                    )
+                }
+            }
+        }
+        route("/lekce") {
+            string {
+                view { id ->
+                    val router = Router.current
+                    val invite = router.currentPath().inviteToken()
+                    UserRoute(session, headerLinks) {
+                        key(id, invite) {
+                            val uuid = parseUuidOrNull(id)
+                            if (uuid == null) LaunchedEffect(Unit) { router.navigate("/lektor") }
+                            else LecturerLessonScreen(
+                                session = session,
+                                lessonId = uuid,
+                                inviteToken = invite,
+                                onNavigate = { router.navigate(it) },
+                                onInviteDone = { router.navigate("/lektor/lekce/$id") },
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        route("/kurz") {
+            string {
+                view { id ->
+                    val router = Router.current
+                    val invite = router.currentPath().inviteToken()
+                    UserRoute(session, headerLinks) {
+                        key(id, invite) {
+                            val uuid = parseUuidOrNull(id)
+                            if (uuid == null) LaunchedEffect(Unit) { router.navigate("/lektor") }
+                            else LecturerCourseScreen(
+                                session = session,
+                                courseId = uuid,
+                                inviteToken = invite,
+                                onNavigate = { router.navigate(it) },
+                                onInviteDone = { router.navigate("/lektor/kurz/$id") },
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+private fun Path.inviteToken(): String? =
+    parameters?.map?.get("pozvanka")?.firstOrNull()?.takeIf { it.isNotBlank() }
 
 /**
  * Odkazy modulů do hlavičky, které se mají ukázat. Ptá se až po načtení session
@@ -515,6 +590,10 @@ private fun IComponent.UserRoute(
         onOpenMyWallet = { session.walletCode?.let { router.navigate("/wallet/$it") } },
         onNavigateToDashboard = { router.navigate("/") },
         onNavigateToAdmin = if (session.isAdmin) ({ router.navigate("/admin") }) else null,
+        isLecturer = session.isLecturer,
+        onOpenMyLessons = { router.navigate("/lektor") },
+        loginRequested = session.loginRequested,
+        onLoginRequestHandled = session::loginRequestHandled,
         content = content,
     )
 }
@@ -533,6 +612,10 @@ private fun IComponent.UserShell(
     onOpenMyWallet: () -> Unit,
     onNavigateToDashboard: () -> Unit,
     onNavigateToAdmin: (() -> Unit)? = null,
+    isLecturer: Boolean = false,
+    onOpenMyLessons: () -> Unit = {},
+    loginRequested: Boolean = false,
+    onLoginRequestHandled: () -> Unit = {},
     content: @Composable IComponent.() -> Unit,
 ) {
     val currentStrings by strings
@@ -555,6 +638,10 @@ private fun IComponent.UserShell(
             onOpenMyWallet = onOpenMyWallet,
             onNavigateToDashboard = onNavigateToDashboard,
             onNavigateToAdmin = onNavigateToAdmin,
+            isLecturer = isLecturer,
+            onOpenMyLessons = onOpenMyLessons,
+            loginRequested = loginRequested,
+            onLoginRequestHandled = onLoginRequestHandled,
         )
         main(className = "flex-grow") { content() }
         ConsentBanner()

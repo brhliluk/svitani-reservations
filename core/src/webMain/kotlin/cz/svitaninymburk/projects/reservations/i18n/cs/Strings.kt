@@ -891,4 +891,38 @@ object CsStrings : AppStrings, ErrorStrings by CsErrorStrings {
     override val reservationKindInstance = "Akce"
     override val reservationKindSeries = "Kurzy"
     override val reservationKindSlot = "Časové úseky"
+
+    override val lecturerMyLessons = "Moje lekce"
+    override val lecturerNoEvents = "Zatím tu nemáte žádné lekce ani kurzy."
+    override val lecturerKindCourse = "Kurz"
+    override val lecturerKindLesson = "Lekce kurzu"
+    override val lecturerKindEvent = "Akce"
+    override val lecturerNextLesson = "Nejbližší lekce"
+    override val lecturerLastLesson = "Poslední lekce"
+    override fun lecturerLessonCount(count: Int) = "$count " + if (count in 1..4) "lekce" else "lekcí"
+    override fun lecturerOccupancy(occupied: Int, capacity: Int) = "Obsazeno $occupied z $capacity"
+    override fun lecturerWaitlistCount(count: Int) = "Náhradníci: $count"
+    override val lecturerCancelled = "Zrušeno"
+    override val lecturerBackToList = "Zpět na moje lekce"
+    override val lecturerOpenCourse = "Otevřít celý kurz"
+    override fun lecturerPartOfCourse(title: String) = "Lekce kurzu $title"
+    override val lecturerParticipants = "Účastníci"
+    override val lecturerNoParticipants = "Zatím nikdo přihlášený."
+    override val lecturerOptedOut = "Omluvení z této lekce"
+    override val lecturerWaitlist = "Náhradníci"
+    override val lecturerFromCourse = "z kurzu"
+    override val lecturerCourseLessons = "Lekce kurzu"
+    override fun lecturerOptedOutCount(count: Int) = "omluveno $count"
+    override fun lecturerSeats(count: Int) = "$count " + when {
+        count == 1 -> "místo"
+        count in 2..4 -> "místa"
+        else -> "míst"
+    }
+    override val lecturerInviteTitle = "Přístup k vašim lekcím"
+    override val lecturerInviteLoginText =
+        "Přihlaste se, nebo si založte účet. Potom lekce připojíte ke svému účtu a uvidíte, kdo je přihlášený."
+    override fun lecturerInviteLinkText(accountEmail: String) =
+        "Připojit lekce k účtu $accountEmail? Účet může mít jinou adresu než tu, na kterou přišel e-mail."
+    override val lecturerInviteLinkButton = "Přidat lekce k mému účtu"
+    override fun lecturerInviteLinked(email: String) = "Hotovo — lekce pro adresu $email teď uvidíte ve svém účtu."
 }

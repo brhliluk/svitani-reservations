@@ -821,4 +821,33 @@ interface AppStrings : ErrorStrings {
     fun slotInterval(start: LocalDateTime, end: LocalDateTime): String
     /** Odkaz u předem vybraného počtu míst, který formulář zavře. */
     val changeSelection: String
+
+    // Lektorský přehled „Moje lekce“
+    val lecturerMyLessons: String
+    val lecturerNoEvents: String
+    val lecturerKindCourse: String
+    val lecturerKindLesson: String
+    val lecturerKindEvent: String
+    val lecturerNextLesson: String
+    val lecturerLastLesson: String
+    fun lecturerLessonCount(count: Int): String
+    fun lecturerOccupancy(occupied: Int, capacity: Int): String
+    fun lecturerWaitlistCount(count: Int): String
+    val lecturerCancelled: String
+    val lecturerBackToList: String
+    val lecturerOpenCourse: String
+    fun lecturerPartOfCourse(title: String): String
+    val lecturerParticipants: String
+    val lecturerNoParticipants: String
+    val lecturerOptedOut: String
+    val lecturerWaitlist: String
+    val lecturerFromCourse: String
+    val lecturerCourseLessons: String
+    fun lecturerOptedOutCount(count: Int): String
+    fun lecturerSeats(count: Int): String
+    val lecturerInviteTitle: String
+    val lecturerInviteLoginText: String
+    fun lecturerInviteLinkText(accountEmail: String): String
+    val lecturerInviteLinkButton: String
+    fun lecturerInviteLinked(email: String): String
 }

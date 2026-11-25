@@ -1,6 +1,7 @@
 package cz.svitaninymburk.projects.reservations.ui
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -40,9 +41,22 @@ fun IComponent.AppHeader(
     onOpenMyWallet: () -> Unit,
     onNavigateToDashboard: () -> Unit,
     onNavigateToAdmin: (() -> Unit)? = null,
+    /** Účet je lektor — v nabídce pod jménem se ukáže „Moje lekce“. */
+    isLecturer: Boolean = false,
+    onOpenMyLessons: () -> Unit = {},
+    /** Obrazovka si vyžádala přihlašovací dialog (pozvánka lektora); viz [SessionModel.requestLogin]. */
+    loginRequested: Boolean = false,
+    onLoginRequestHandled: () -> Unit = {},
 ) {
     val currentStrings by strings
     var modalState by remember { mutableStateOf(AuthModalState.Closed) }
+
+    LaunchedEffect(loginRequested) {
+        if (loginRequested) {
+            if (user == null) modalState = AuthModalState.Login
+            onLoginRequestHandled()
+        }
+    }
 
     LoginDialog(
         isOpen = modalState == AuthModalState.Login,
@@ -173,6 +187,15 @@ fun IComponent.AppHeader(
                         }
                         ul(className = "dropdown-content menu p-2 shadow-lg bg-base-100 rounded-box w-48 border border-base-200 z-50") {
                             attribute("tabindex", "0")
+                            if (isLecturer) {
+                                li {
+                                    div(className = "flex items-center gap-2") {
+                                        onClick { onOpenMyLessons() }
+                                        span(className = "icon-[heroicons--academic-cap] size-4")
+                                        +currentStrings.lecturerMyLessons
+                                    }
+                                }
+                            }
                             if (isAdmin) {
                                 li {
                                     div(className = "flex items-center gap-2") {

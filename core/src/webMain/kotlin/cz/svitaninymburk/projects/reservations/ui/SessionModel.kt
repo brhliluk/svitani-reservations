@@ -7,11 +7,13 @@ import cz.svitaninymburk.projects.reservations.RpcSerializersModules
 import cz.svitaninymburk.projects.reservations.error.localizedMessage
 import cz.svitaninymburk.projects.reservations.service.AuthServiceInterface
 import cz.svitaninymburk.projects.reservations.service.AuthenticatedReservationServiceInterface
+import cz.svitaninymburk.projects.reservations.service.LecturerServiceInterface
 import cz.svitaninymburk.projects.reservations.ui.util.ScreenModel
 import cz.svitaninymburk.projects.reservations.ui.util.ToastType
 import cz.svitaninymburk.projects.reservations.user.User
 import dev.kilua.core.IComponent
 import dev.kilua.rpc.getService
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import web.console.console
@@ -25,6 +27,7 @@ class SessionModel(
     scope: CoroutineScope,
     private val auth: AuthServiceInterface,
     private val reservations: AuthenticatedReservationServiceInterface,
+    private val lecturer: LecturerServiceInterface,
 ) : ScreenModel(scope) {
 
     var currentUser by mutableStateOf<User?>(null); private set
@@ -37,6 +40,28 @@ class SessionModel(
     var isLoaded by mutableStateOf(false); private set
 
     val isAdmin: Boolean get() = currentUser?.role == User.Role.ADMIN
+
+    /** Účet má ověřenou lektorskou adresu — podle toho se ukazuje „Moje lekce“. */
+    var isLecturer by mutableStateOf(false); private set
+
+    /**
+     * Obrazovka (pozvánka lektora) chce otevřít přihlašovací dialog. Dialog patří
+     * hlavičce, takže si ho vyžádá tudy a hlavička požadavek po otevření shodí.
+     */
+    var loginRequested by mutableStateOf(false); private set
+
+    fun requestLogin() {
+        loginRequested = true
+    }
+
+    fun loginRequestHandled() {
+        loginRequested = false
+    }
+
+    /** Po připojení lektorské adresy, ať se položka menu ukáže bez nového načtení. */
+    fun markLecturer() {
+        isLecturer = true
+    }
 
     /**
      * Rezervace bez účtu vedené na e-mail přihlášeného. Server vrací jen počet —
@@ -95,6 +120,7 @@ class SessionModel(
                     .onRight { user ->
                         currentUser = user
                         auth.getMyWalletCode().onRight { code -> walletCode = code }
+                        refreshLecturer()
                     }
                     .onLeft { error ->
                         // Nepřihlášený uživatel není chyba, kterou by měl vidět.
@@ -107,6 +133,18 @@ class SessionModel(
             } finally {
                 isLoaded = true
             }
+        }
+    }
+
+    /** Chyba se nehlásí — bez odpovědi se jen neukáže položka menu. */
+    private suspend fun refreshLecturer() {
+        try {
+            lecturer.isLecturer()
+                .onRight { isLecturer = it }
+                .onLeft { console.log(it.localizedMessage(currentStrings)) }
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            console.log(e.message ?: "isLecturer failed")
         }
     }
 
@@ -124,6 +162,7 @@ class SessionModel(
         currentUser = null
         walletCode = null
         claimableCount = 0
+        isLecturer = false
     }
 }
 
@@ -132,4 +171,5 @@ fun IComponent.buildSessionModel(scope: CoroutineScope): SessionModel =
         scope,
         getService<AuthServiceInterface>(RpcSerializersModules),
         getService<AuthenticatedReservationServiceInterface>(RpcSerializersModules),
+        getService<LecturerServiceInterface>(RpcSerializersModules),
     )
