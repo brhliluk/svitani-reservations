@@ -94,6 +94,10 @@ enum class AuditEventType(val category: AuditCategory) {
     EMAIL_LECTOR_RESERVATION(AuditCategory.EMAIL),
     EMAIL_LECTOR_CANCELLATION(AuditCategory.EMAIL),
     EMAIL_LECTOR_LESSON_OPT_OUT(AuditCategory.EMAIL),
+    EMAIL_LECTOR_ASSIGNED(AuditCategory.EMAIL),
+    EMAIL_LECTOR_LESSON_RESCHEDULED(AuditCategory.EMAIL),
+    EMAIL_LECTOR_LESSON_CANCELLED(AuditCategory.EMAIL),
+    EMAIL_LECTOR_COURSE_CANCELLED(AuditCategory.EMAIL),
 
     // Maily k peněžence
     EMAIL_WALLET_CREDITED(AuditCategory.EMAIL),

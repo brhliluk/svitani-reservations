@@ -137,7 +137,7 @@ val appModule = module {
     single { AuthRefreshTokenService(get(), get(), get()) } bind RefreshTokenServiceInterface::class
     single { RefreshTokenService(get(), get()) }
     single { EventService(get(), get(), get()) } bind EventServiceInterface::class
-    single { AuthenticatedEventService(get(), get(), get()) } bind AuthenticatedEventServiceInterface::class
+    single { AuthenticatedEventService(get(), get(), get(), lecturerNotifier = get()) } bind AuthenticatedEventServiceInterface::class
     // Obalené auditem, ať se každý pokus o odeslání zapíše do historie na jednom místě
     single {
         val gmail = GmailEmailService(
@@ -166,7 +166,7 @@ val appModule = module {
             targetResolver = get(),
         )
     }
-    single { ReservationService(get(), get(), get(), get(), get(), get(), get(), get(), appBaseUrl = System.getenv("APP_BASE_URL") ?: "https://rezervace.svitaninymburk.cz", seriesLessonOptOutRepository = get(), walletService = get(), walletEmailService = get(), appSettingsProvider = get(), userRepository = get(), emailDispatcher = get(), audit = get(), refundService = get(), waitlistPromoter = get(), claimService = get(), targetResolver = get()) } bind ReservationServiceInterface::class
+    single { ReservationService(get(), get(), get(), get(), get(), get(), get(), get(), appBaseUrl = System.getenv("APP_BASE_URL") ?: "https://rezervace.svitaninymburk.cz", seriesLessonOptOutRepository = get(), walletService = get(), walletEmailService = get(), appSettingsProvider = get(), userRepository = get(), emailDispatcher = get(), audit = get(), refundService = get(), waitlistPromoter = get(), claimService = get(), targetResolver = get(), lecturerNotifier = get()) } bind ReservationServiceInterface::class
     single { AuthenticatedReservationService(get(), get(), get(), get(), get(), claimService = get(), targetResolver = get()) } bind AuthenticatedReservationServiceInterface::class
     single { LessonOptOutRefunds(get(), get(), get(), get()) }
     single { PaymentPairingService(get(), get(), get(), get(), get(), get(), get(), get(), get(), lessonOptOutRefunds = get(), targetResolver = get()) }
@@ -185,7 +185,7 @@ val appModule = module {
             targetResolver = get(),
         )
     }
-    single { AdminDashboardService(get(), get(), get(), get(), get(), get(), get(), walletService = get(), refundService = get(), seriesLessonOptOutRepository = get(), seriesScheduleRefresher = get(), waitlistPromoter = get(), audit = get(), auditRepository = get(), emailResender = get(), emailDispatcher = get(), lessonOptOutRefunds = get(), targetResolver = get()) } bind AdminServiceInterface::class
+    single { AdminDashboardService(get(), get(), get(), get(), get(), get(), get(), walletService = get(), refundService = get(), seriesLessonOptOutRepository = get(), seriesScheduleRefresher = get(), waitlistPromoter = get(), audit = get(), auditRepository = get(), emailResender = get(), emailDispatcher = get(), lessonOptOutRefunds = get(), targetResolver = get(), lecturerNotifier = get()) } bind AdminServiceInterface::class
     single { UserService(get(), get()) }
 
     // Lektoři
@@ -203,4 +203,16 @@ val appModule = module {
         )
     }
     single { LecturerService(get()) } bind LecturerServiceInterface::class
+    single {
+        LecturerNotifier(
+            eventDefinitionRepository = get(),
+            eventSeriesRepository = get(),
+            eventInstanceRepository = get(),
+            lecturerAccess = get(),
+            lecturerRepository = get(),
+            lectorEmailService = get(),
+            appBaseUrl = System.getenv("APP_BASE_URL") ?: "https://rezervace.svitaninymburk.cz",
+            emailDispatcher = get(),
+        )
+    }
 }

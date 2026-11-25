@@ -6,6 +6,9 @@ import arrow.core.raise.either
 import arrow.core.right
 import cz.svitaninymburk.projects.reservations.bank.BankTransaction
 import cz.svitaninymburk.projects.reservations.error.EmailError
+import cz.svitaninymburk.projects.reservations.i18n.CsEmailStrings
+import cz.svitaninymburk.projects.reservations.i18n.EmailStrings
+import cz.svitaninymburk.projects.reservations.i18n.LectorAssignment
 import cz.svitaninymburk.projects.reservations.i18n.LectorTarget
 import cz.svitaninymburk.projects.reservations.i18n.emailStringsFor
 import cz.svitaninymburk.projects.reservations.repository.event.EventInstanceRepository
@@ -446,13 +449,16 @@ class GmailEmailService(
         occupiedSpots: Int,
         capacity: Int,
         locale: String,
+        link: LecturerLink?,
     ): Either<EmailError.SendLectorReservation, Unit> = either { withContext(Dispatchers.IO) { catch({
         val s = emailStringsFor(locale)
         val email = setupEmail()
         email.addTo(lectorEmail)
         email.withSubject(s.lectorReservationSubject(eventTitle, target))
         val formattedPhone = contactPhone?.let { PhoneNumber.format(it) }
-        email.withPlainText(s.lectorReservationBody(contactName, contactEmail, formattedPhone, seatCount, eventTitle, target, occupiedSpots, capacity))
+        email.withPlainText(
+            lecturerMailText(s.lectorReservationBody(contactName, contactEmail, formattedPhone, seatCount, eventTitle, target, occupiedSpots, capacity), s, link)
+        )
         email.sendWithRetry()
     }) { e: MailException ->
         raise(EmailError.SendLectorReservationFailed(e.fullMessage()))
@@ -467,12 +473,13 @@ class GmailEmailService(
         occupiedSpots: Int,
         capacity: Int,
         locale: String,
+        link: LecturerLink?,
     ): Either<EmailError.SendLectorCancellation, Unit> = either { withContext(Dispatchers.IO) { catch({
         val s = emailStringsFor(locale)
         val email = setupEmail()
         email.addTo(lectorEmail)
         email.withSubject(s.lectorCancellationSubject(eventTitle, target))
-        email.withPlainText(s.lectorCancellationBody(contactName, eventTitle, target, seatCount, occupiedSpots, capacity))
+        email.withPlainText(lecturerMailText(s.lectorCancellationBody(contactName, eventTitle, target, seatCount, occupiedSpots, capacity), s, link))
         email.sendWithRetry()
     }) { e: MailException ->
         raise(EmailError.SendLectorCancellationFailed(e.fullMessage()))
@@ -508,16 +515,66 @@ class GmailEmailService(
         occupiedSpots: Int,
         capacity: Int,
         locale: String,
+        link: LecturerLink?,
     ): Either<EmailError.SendLectorCancellation, Unit> = either { withContext(Dispatchers.IO) { catch({
         val s = emailStringsFor(locale)
         val email = setupEmail()
         email.addTo(lectorEmail)
         email.withSubject(s.lectorLessonOptOutSubject(eventTitle))
-        email.withPlainText(s.lectorLessonOptOutBody(contactName, eventTitle, lessonDate, isLateCancellation, occupiedSpots, capacity))
+        email.withPlainText(
+            lecturerMailText(s.lectorLessonOptOutBody(contactName, eventTitle, lessonDate, isLateCancellation, occupiedSpots, capacity), s, link)
+        )
         email.sendWithRetry()
     }) { e: MailException ->
         raise(EmailError.SendLectorCancellationFailed(e.fullMessage()))
     } } }
+
+    /** Lektorský mail mimo rezervace — česky, viz [LectorEmailService]. */
+    private suspend fun sendLectorNotice(
+        lectorEmail: String,
+        subject: String,
+        body: String,
+        link: LecturerLink,
+    ): Either<EmailError.SendLectorNotice, Unit> = either { withContext(Dispatchers.IO) { catch({
+        val email = setupEmail()
+        email.addTo(lectorEmail)
+        email.withSubject(subject)
+        email.withPlainText(lecturerMailText(body, CsEmailStrings, link))
+        email.sendWithRetry()
+    }) { e: MailException ->
+        raise(EmailError.SendLectorNoticeFailed(e.fullMessage()))
+    } } }
+
+    override suspend fun sendLectorAssigned(lectorEmail: String, assignment: LectorAssignment, link: LecturerLink) =
+        sendLectorNotice(lectorEmail, CsEmailStrings.lectorAssignedSubject(assignment), CsEmailStrings.lectorAssignedBody(assignment), link)
+
+    override suspend fun sendLectorLessonRescheduled(
+        lectorEmail: String, title: String, courseTitle: String?, oldStart: LocalDateTime, newStart: LocalDateTime,
+        newEnd: LocalDateTime, occupiedSpots: Int, capacity: Int, link: LecturerLink,
+    ) = sendLectorNotice(
+        lectorEmail,
+        CsEmailStrings.lectorLessonRescheduledSubject(title, newStart),
+        CsEmailStrings.lectorLessonRescheduledBody(title, courseTitle, oldStart, newStart, newEnd, occupiedSpots, capacity),
+        link,
+    )
+
+    override suspend fun sendLectorLessonCancelled(
+        lectorEmail: String, title: String, courseTitle: String?, start: LocalDateTime, end: LocalDateTime, link: LecturerLink,
+    ) = sendLectorNotice(
+        lectorEmail,
+        CsEmailStrings.lectorLessonCancelledSubject(title, start),
+        CsEmailStrings.lectorLessonCancelledBody(title, courseTitle, start, end),
+        link,
+    )
+
+    override suspend fun sendLectorCourseCancelled(
+        lectorEmail: String, title: String, cancelledLessons: List<LocalDateTime>, link: LecturerLink,
+    ) = sendLectorNotice(
+        lectorEmail,
+        CsEmailStrings.lectorCourseCancelledSubject(title),
+        CsEmailStrings.lectorCourseCancelledBody(title, cancelledLessons),
+        link,
+    )
 
     override suspend fun sendWalletCredited(
         toEmail: String,
@@ -733,6 +790,7 @@ class ConsoleEmailService : EmailService, LectorEmailService, WalletEmailService
     override suspend fun sendLectorReservationNotification(
         lectorEmail: String, contactName: String, contactEmail: String, contactPhone: String?,
         seatCount: Int, eventTitle: String, target: LectorTarget, occupiedSpots: Int, capacity: Int, locale: String,
+        link: LecturerLink?,
     ): Either<EmailError.SendLectorReservation, Unit> {
         println("[LECTOR EMAIL] To: $lectorEmail | New booking for '$eventTitle' ($target) | Customer: $contactName ($contactEmail${if (contactPhone != null) ", ${PhoneNumber.format(contactPhone)}" else ""}) | Seats: $seatCount | Occupancy: $occupiedSpots/$capacity")
         return Unit.right()
@@ -741,6 +799,7 @@ class ConsoleEmailService : EmailService, LectorEmailService, WalletEmailService
     override suspend fun sendLectorCancellationNotification(
         lectorEmail: String, contactName: String, eventTitle: String, target: LectorTarget,
         seatCount: Int, occupiedSpots: Int, capacity: Int, locale: String,
+        link: LecturerLink?,
     ): Either<EmailError.SendLectorCancellation, Unit> {
         println("[LECTOR EMAIL] To: $lectorEmail | Cancelled booking for '$eventTitle' ($target) | Customer: $contactName | Freed: $seatCount | Occupancy: $occupiedSpots/$capacity")
         return Unit.right()
@@ -767,8 +826,36 @@ class ConsoleEmailService : EmailService, LectorEmailService, WalletEmailService
         occupiedSpots: Int,
         capacity: Int,
         locale: String,
+        link: LecturerLink?,
     ): Either<EmailError.SendLectorCancellation, Unit> {
         println("📧 [MOCK] Lector lesson opt-out → $lectorEmail | $contactName | $eventTitle | $lessonDate | Occupancy: $occupiedSpots/$capacity")
+        return Unit.right()
+    }
+
+    override suspend fun sendLectorAssigned(lectorEmail: String, assignment: LectorAssignment, link: LecturerLink): Either<EmailError.SendLectorNotice, Unit> {
+        println("📧 [MOCK] Lector assigned → $lectorEmail | ${assignment.title} | ${link.url}")
+        return Unit.right()
+    }
+
+    override suspend fun sendLectorLessonRescheduled(
+        lectorEmail: String, title: String, courseTitle: String?, oldStart: LocalDateTime, newStart: LocalDateTime,
+        newEnd: LocalDateTime, occupiedSpots: Int, capacity: Int, link: LecturerLink,
+    ): Either<EmailError.SendLectorNotice, Unit> {
+        println("📧 [MOCK] Lector lesson moved → $lectorEmail | $title | $oldStart → $newStart | ${link.url}")
+        return Unit.right()
+    }
+
+    override suspend fun sendLectorLessonCancelled(
+        lectorEmail: String, title: String, courseTitle: String?, start: LocalDateTime, end: LocalDateTime, link: LecturerLink,
+    ): Either<EmailError.SendLectorNotice, Unit> {
+        println("📧 [MOCK] Lector lesson cancelled → $lectorEmail | $title | $start | ${link.url}")
+        return Unit.right()
+    }
+
+    override suspend fun sendLectorCourseCancelled(
+        lectorEmail: String, title: String, cancelledLessons: List<LocalDateTime>, link: LecturerLink,
+    ): Either<EmailError.SendLectorNotice, Unit> {
+        println("📧 [MOCK] Lector course cancelled → $lectorEmail | $title | ${cancelledLessons.size} lekcí | ${link.url}")
         return Unit.right()
     }
 
@@ -804,6 +891,17 @@ class ConsoleEmailService : EmailService, LectorEmailService, WalletEmailService
         println("📧 [MOCK] Waitlist promotion → $toEmail | ${target.title}")
         return Unit.right()
     }
+}
+
+/**
+ * Text lektorského mailu s odkazem na lekci/kurz. Pozvánku mail vysvětlí — jinak
+ * by lektor nevěděl, proč ho odkaz posílá k přihlášení.
+ */
+internal fun lecturerMailText(body: String, strings: EmailStrings, link: LecturerLink?): String = buildString {
+    append(body)
+    if (link == null) return@buildString
+    append("\n\n").append(strings.lectorDetailLink(link.url))
+    if (link.isInvite) append("\n").append(strings.lectorInviteNote)
 }
 
 /** Kdy cíl rezervace je, pro e-maily: u úseku i s koncem („20.10.2026 9:00–11:30“). */

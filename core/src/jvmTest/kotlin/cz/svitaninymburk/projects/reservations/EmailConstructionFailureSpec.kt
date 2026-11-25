@@ -51,6 +51,7 @@ class EmailConstructionFailureSpec {
             occupiedSpots = 3,
             capacity = 10,
             locale = "cs",
+            link = null,
         )
 
         assertTrue(result.isLeft(), "malformed owner address must yield Left, not throw: $result")

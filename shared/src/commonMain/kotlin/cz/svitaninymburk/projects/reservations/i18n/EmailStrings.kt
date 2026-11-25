@@ -26,6 +26,32 @@ sealed interface LectorTarget {
     }
 }
 
+/** Za co lektor odpovídá — obsah mailu o přiřazení. */
+sealed interface LectorAssignment {
+    val title: String
+
+    /** Celý kurz (lektor je uvedený na kurzu nebo na jeho šabloně). */
+    data class Course(
+        override val title: String,
+        val startDate: LocalDate,
+        val endDate: LocalDate,
+        val lessonCount: Int,
+    ) : LectorAssignment
+
+    /** Jednorázová akce, nebo jedna lekce kurzu, kde je lektor uvedený jen na ní ([courseTitle]). */
+    data class Occasion(
+        override val title: String,
+        val start: LocalDateTime,
+        val end: LocalDateTime,
+        val courseTitle: String? = null,
+    ) : LectorAssignment
+}
+
+/** „1.12.2026 9:00–10:30“; přes půlnoc s datem konce. */
+fun lectorTermLabel(start: LocalDateTime, end: LocalDateTime): String =
+    if (start.date == end.date) "${start.humanReadable}\u2013${end.time.hourMinute}"
+    else "${start.humanReadable} \u2013 ${end.humanReadable}"
+
 interface EmailStrings {
     // Reservation confirmation
     fun reservationConfirmationSubject(eventTitle: String, eventDate: String): String
@@ -82,6 +108,18 @@ interface EmailStrings {
     fun lectorReservationBody(contactName: String, contactEmail: String, contactPhone: String?, seatCount: Int, eventTitle: String, target: LectorTarget, occupiedSpots: Int, capacity: Int): String
     fun lectorCancellationSubject(eventTitle: String, target: LectorTarget): String
     fun lectorCancellationBody(contactName: String, eventTitle: String, target: LectorTarget, seatCount: Int, occupiedSpots: Int, capacity: Int): String
+
+    // Lektorský přístup: odkaz na lekci/kurz a maily mimo rezervace
+    fun lectorDetailLink(url: String): String
+    val lectorInviteNote: String
+    fun lectorAssignedSubject(assignment: LectorAssignment): String
+    fun lectorAssignedBody(assignment: LectorAssignment): String
+    fun lectorLessonRescheduledSubject(title: String, newStart: LocalDateTime): String
+    fun lectorLessonRescheduledBody(title: String, courseTitle: String?, oldStart: LocalDateTime, newStart: LocalDateTime, newEnd: LocalDateTime, occupiedSpots: Int, capacity: Int): String
+    fun lectorLessonCancelledSubject(title: String, start: LocalDateTime): String
+    fun lectorLessonCancelledBody(title: String, courseTitle: String?, start: LocalDateTime, end: LocalDateTime): String
+    fun lectorCourseCancelledSubject(title: String): String
+    fun lectorCourseCancelledBody(title: String, cancelledLessons: List<LocalDateTime>): String
 
     // Lesson opt-out notifications
     fun lessonOptOutSubject(eventTitle: String): String
@@ -199,6 +237,40 @@ object CsEmailStrings : EmailStrings {
         }
         return "$heading\n\nZákazník: $contactName\nUvolněná místa: $seatCount\n\n$occupancyLabel: $occupiedSpots / $capacity míst"
     }
+    override fun lectorDetailLink(url: String) = "Detail a seznam účastníků: $url"
+    override val lectorInviteNote =
+        "Odkaz vám po přihlášení (nebo založení účtu) nabídne přidat si lekce k vlastnímu účtu — pak je najdete v nabídce „Moje lekce“. Platí 30 dní, další e-mail přinese nový."
+    override fun lectorAssignedSubject(assignment: LectorAssignment) = when (assignment) {
+        is LectorAssignment.Course -> "Jste lektor kurzu: ${assignment.title}"
+        is LectorAssignment.Occasion -> "Jste lektor: ${assignment.title} \u2014 ${assignment.start.humanReadable}"
+    }
+    override fun lectorAssignedBody(assignment: LectorAssignment): String {
+        val what = when (assignment) {
+            is LectorAssignment.Course ->
+                "kurzu ${assignment.title}.\nRozsah: ${assignment.startDate.humanReadable} \u2013 ${assignment.endDate.humanReadable}, ${lessonCountCs(assignment.lessonCount)}"
+            is LectorAssignment.Occasion ->
+                (if (assignment.courseTitle != null) "lekce kurzu ${assignment.courseTitle}." else "akce ${assignment.title}.") +
+                    "\nTermín: ${lectorTermLabel(assignment.start, assignment.end)}"
+        }
+        return "Dobrý den,\n\nv rezervačním systému Svítání jste uvedeni jako lektor $what\n\n" +
+            "Na stránce níže uvidíte přihlášené účastníky. O nových rezervacích, stornech a změnách termínů vám budeme psát."
+    }
+    override fun lectorLessonRescheduledSubject(title: String, newStart: LocalDateTime) =
+        "Přesun lekce: $title \u2014 nově ${newStart.humanReadable}"
+    override fun lectorLessonRescheduledBody(title: String, courseTitle: String?, oldStart: LocalDateTime, newStart: LocalDateTime, newEnd: LocalDateTime, occupiedSpots: Int, capacity: Int) =
+        "${if (courseTitle != null) "Lekce kurzu $courseTitle" else "Akce $title"} byla přesunuta.\n" +
+            "Původní termín: ${oldStart.humanReadable}\nNový termín: ${lectorTermLabel(newStart, newEnd)}\n\n" +
+            "Obsazenost: $occupiedSpots / $capacity míst"
+    override fun lectorLessonCancelledSubject(title: String, start: LocalDateTime) =
+        "Zrušená lekce: $title \u2014 ${start.humanReadable}"
+    override fun lectorLessonCancelledBody(title: String, courseTitle: String?, start: LocalDateTime, end: LocalDateTime) =
+        "${if (courseTitle != null) "Lekce kurzu $courseTitle" else "Akce $title"} v termínu ${lectorTermLabel(start, end)} byla zrušena. " +
+            "Účastníkům jsme dali vědět."
+    override fun lectorCourseCancelledSubject(title: String) = "Zrušený kurz: $title"
+    override fun lectorCourseCancelledBody(title: String, cancelledLessons: List<LocalDateTime>) =
+        "Kurz $title byl zrušen. Tyto lekce se nekonají:\n" +
+            cancelledLessons.joinToString("\n") { "– ${it.humanReadable}" } +
+            "\n\nÚčastníkům jsme dali vědět."
     override fun lessonOptOutSubject(eventTitle: String) = "Odhlášení z lekce: $eventTitle"
     override fun lessonOptOutBody(eventTitle: String, lessonDate: LocalDate, isLate: Boolean): String {
         val base = "Odhlásili jste se z lekce kurzu \"$eventTitle\" dne $lessonDate."
@@ -332,6 +404,40 @@ object EnEmailStrings : EmailStrings {
         }
         return "$heading\n\nCustomer: $contactName\nFreed seats: $seatCount\n\n$occupancyLabel: $occupiedSpots / $capacity spots"
     }
+    override fun lectorDetailLink(url: String) = "Details and participants: $url"
+    override val lectorInviteNote =
+        "After you sign in (or create an account), the link lets you add the lessons to your own account — you will then find them under \"My lessons\". It is valid for 30 days; the next e-mail brings a new one."
+    override fun lectorAssignedSubject(assignment: LectorAssignment) = when (assignment) {
+        is LectorAssignment.Course -> "You are the lecturer of: ${assignment.title}"
+        is LectorAssignment.Occasion -> "You are the lecturer of: ${assignment.title} \u2014 ${assignment.start.humanReadable}"
+    }
+    override fun lectorAssignedBody(assignment: LectorAssignment): String {
+        val what = when (assignment) {
+            is LectorAssignment.Course ->
+                "the course ${assignment.title}.\nRuns: ${assignment.startDate.humanReadable} \u2013 ${assignment.endDate.humanReadable}, ${assignment.lessonCount} lessons"
+            is LectorAssignment.Occasion ->
+                (if (assignment.courseTitle != null) "a lesson of ${assignment.courseTitle}." else "the event ${assignment.title}.") +
+                    "\nWhen: ${lectorTermLabel(assignment.start, assignment.end)}"
+        }
+        return "Hello,\n\nyou are listed in the Svítání reservation system as the lecturer of $what\n\n" +
+            "The page below shows who has signed up. We will keep writing to you about new bookings, cancellations and schedule changes."
+    }
+    override fun lectorLessonRescheduledSubject(title: String, newStart: LocalDateTime) =
+        "Lesson moved: $title \u2014 now ${newStart.humanReadable}"
+    override fun lectorLessonRescheduledBody(title: String, courseTitle: String?, oldStart: LocalDateTime, newStart: LocalDateTime, newEnd: LocalDateTime, occupiedSpots: Int, capacity: Int) =
+        "${if (courseTitle != null) "A lesson of $courseTitle" else "The event $title"} has been moved.\n" +
+            "Original: ${oldStart.humanReadable}\nNew: ${lectorTermLabel(newStart, newEnd)}\n\n" +
+            "Occupancy: $occupiedSpots / $capacity spots"
+    override fun lectorLessonCancelledSubject(title: String, start: LocalDateTime) =
+        "Lesson cancelled: $title \u2014 ${start.humanReadable}"
+    override fun lectorLessonCancelledBody(title: String, courseTitle: String?, start: LocalDateTime, end: LocalDateTime) =
+        "${if (courseTitle != null) "The lesson of $courseTitle" else "The event $title"} on ${lectorTermLabel(start, end)} has been cancelled. " +
+            "Participants have been notified."
+    override fun lectorCourseCancelledSubject(title: String) = "Course cancelled: $title"
+    override fun lectorCourseCancelledBody(title: String, cancelledLessons: List<LocalDateTime>) =
+        "The course $title has been cancelled. These lessons will not take place:\n" +
+            cancelledLessons.joinToString("\n") { "– ${it.humanReadable}" } +
+            "\n\nParticipants have been notified."
     override fun lessonOptOutSubject(eventTitle: String) = "Lesson unsubscription: $eventTitle"
     override fun lessonOptOutBody(eventTitle: String, lessonDate: LocalDate, isLate: Boolean): String {
         val base = "You have unsubscribed from a lesson of \"$eventTitle\" on $lessonDate."
@@ -376,4 +482,11 @@ object EnEmailStrings : EmailStrings {
         <p style="margin:8px 0;text-align:center"><span style="font-family:'Courier New',monospace;font-size:1.3em;font-weight:bold;letter-spacing:3px;background:#f3f4f6;border:1px solid #d1d5db;border-radius:6px;padding:10px 20px;display:inline-block">$walletCode</span></p>
         <p>Make sure to use your credit before this date. <a href="$walletLink">Check wallet balance</a></p>
     """.trimIndent()
+}
+
+/** „1 lekce“, „3 lekce“, „8 lekcí“. */
+private fun lessonCountCs(count: Int): String = when (count) {
+    1 -> "1 lekce"
+    in 2..4 -> "$count lekce"
+    else -> "$count lekcí"
 }

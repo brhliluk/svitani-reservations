@@ -25,6 +25,8 @@ import cz.svitaninymburk.projects.reservations.service.QrCodeGeneratorService
 import cz.svitaninymburk.projects.reservations.service.ConsoleEmailService
 import cz.svitaninymburk.projects.reservations.service.ICalGenerator
 import cz.svitaninymburk.projects.reservations.service.LectorEmailService
+import cz.svitaninymburk.projects.reservations.i18n.LectorAssignment
+import cz.svitaninymburk.projects.reservations.service.LecturerLink
 import cz.svitaninymburk.projects.reservations.service.PaymentTrigger
 import cz.svitaninymburk.projects.reservations.service.ReservationService
 import cz.svitaninymburk.projects.reservations.repository.payment.InMemoryPaymentEventRepository
@@ -1831,28 +1833,70 @@ class CapturingLectorEmailService : LectorEmailService {
     /** Obsazenost lekce (obsazeno to kapacita) z každého mailu o omluvence. */
     val optOutOccupancies = mutableListOf<Pair<Int, Int>>()
 
+    /** Odkaz na lekci/kurz z každého mailu, v pořadí odeslání (null = mail bez odkazu). */
+    val links = mutableListOf<LecturerLink?>()
+
+    /** Maily mimo rezervace: druh, adresát a odkaz. */
+    data class Notice(val kind: String, val email: String, val title: String, val link: LecturerLink)
+    val notices = mutableListOf<Notice>()
+
     override suspend fun sendLectorReservationNotification(
         lectorEmail: String, contactName: String, contactEmail: String, contactPhone: String?,
         seatCount: Int, eventTitle: String, target: LectorTarget, occupiedSpots: Int, capacity: Int, locale: String,
+        link: LecturerLink?,
     ): Either<EmailError.SendLectorReservation, Unit> {
         sentEmails.add(lectorEmail)
+        links.add(link)
         return Unit.right()
     }
 
     override suspend fun sendLectorCancellationNotification(
         lectorEmail: String, contactName: String, eventTitle: String, target: LectorTarget,
         seatCount: Int, occupiedSpots: Int, capacity: Int, locale: String,
+        link: LecturerLink?,
     ): Either<EmailError.SendLectorCancellation, Unit> {
         sentEmails.add(lectorEmail)
+        links.add(link)
         return Unit.right()
     }
 
     override suspend fun sendLectorLessonOptOutNotification(
         lectorEmail: String, contactName: String, eventTitle: String,
         lessonDate: LocalDate, isLateCancellation: Boolean, occupiedSpots: Int, capacity: Int, locale: String,
+        link: LecturerLink?,
     ): Either<EmailError.SendLectorCancellation, Unit> {
         sentEmails.add(lectorEmail)
         optOutOccupancies.add(occupiedSpots to capacity)
+        links.add(link)
+        return Unit.right()
+    }
+
+    override suspend fun sendLectorAssigned(
+        lectorEmail: String, assignment: LectorAssignment, link: LecturerLink,
+    ): Either<EmailError.SendLectorNotice, Unit> {
+        notices.add(Notice("assigned", lectorEmail, assignment.title, link))
+        return Unit.right()
+    }
+
+    override suspend fun sendLectorLessonRescheduled(
+        lectorEmail: String, title: String, courseTitle: String?, oldStart: LocalDateTime, newStart: LocalDateTime,
+        newEnd: LocalDateTime, occupiedSpots: Int, capacity: Int, link: LecturerLink,
+    ): Either<EmailError.SendLectorNotice, Unit> {
+        notices.add(Notice("rescheduled", lectorEmail, title, link))
+        return Unit.right()
+    }
+
+    override suspend fun sendLectorLessonCancelled(
+        lectorEmail: String, title: String, courseTitle: String?, start: LocalDateTime, end: LocalDateTime, link: LecturerLink,
+    ): Either<EmailError.SendLectorNotice, Unit> {
+        notices.add(Notice("lessonCancelled", lectorEmail, title, link))
+        return Unit.right()
+    }
+
+    override suspend fun sendLectorCourseCancelled(
+        lectorEmail: String, title: String, cancelledLessons: List<LocalDateTime>, link: LecturerLink,
+    ): Either<EmailError.SendLectorNotice, Unit> {
+        notices.add(Notice("courseCancelled", lectorEmail, title, link))
         return Unit.right()
     }
 }

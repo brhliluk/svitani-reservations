@@ -6,6 +6,7 @@ import cz.svitaninymburk.projects.reservations.audit.AuditOutcome
 import cz.svitaninymburk.projects.reservations.bank.BankTransaction
 import cz.svitaninymburk.projects.reservations.error.EmailError
 import cz.svitaninymburk.projects.reservations.error.localizedMessage
+import cz.svitaninymburk.projects.reservations.i18n.LectorAssignment
 import cz.svitaninymburk.projects.reservations.i18n.LectorTarget
 import cz.svitaninymburk.projects.reservations.reservation.MyReservationListItem
 import cz.svitaninymburk.projects.reservations.reservation.Reservation
@@ -184,9 +185,10 @@ class AuditingEmailService(
         occupiedSpots: Int,
         capacity: Int,
         locale: String,
+        link: LecturerLink?,
     ) = audited(AuditEventType.EMAIL_LECTOR_RESERVATION, lectorEmail, contactName) {
         lectorDelegate.sendLectorReservationNotification(
-            lectorEmail, contactName, contactEmail, contactPhone, seatCount, eventTitle, target, occupiedSpots, capacity, locale,
+            lectorEmail, contactName, contactEmail, contactPhone, seatCount, eventTitle, target, occupiedSpots, capacity, locale, link,
         )
     }
 
@@ -199,9 +201,10 @@ class AuditingEmailService(
         occupiedSpots: Int,
         capacity: Int,
         locale: String,
+        link: LecturerLink?,
     ) = audited(AuditEventType.EMAIL_LECTOR_CANCELLATION, lectorEmail, contactName) {
         lectorDelegate.sendLectorCancellationNotification(
-            lectorEmail, contactName, eventTitle, target, seatCount, occupiedSpots, capacity, locale,
+            lectorEmail, contactName, eventTitle, target, seatCount, occupiedSpots, capacity, locale, link,
         )
     }
 
@@ -214,10 +217,37 @@ class AuditingEmailService(
         occupiedSpots: Int,
         capacity: Int,
         locale: String,
+        link: LecturerLink?,
     ) = audited(AuditEventType.EMAIL_LECTOR_LESSON_OPT_OUT, lectorEmail, contactName) {
         lectorDelegate.sendLectorLessonOptOutNotification(
-            lectorEmail, contactName, eventTitle, lessonDate, isLateCancellation, occupiedSpots, capacity, locale,
+            lectorEmail, contactName, eventTitle, lessonDate, isLateCancellation, occupiedSpots, capacity, locale, link,
         )
+    }
+
+    // Maily mimo rezervace: v historii je subjektem akce, ne zákazník.
+
+    override suspend fun sendLectorAssigned(lectorEmail: String, assignment: LectorAssignment, link: LecturerLink) =
+        audited(AuditEventType.EMAIL_LECTOR_ASSIGNED, lectorEmail, assignment.title) {
+            lectorDelegate.sendLectorAssigned(lectorEmail, assignment, link)
+        }
+
+    override suspend fun sendLectorLessonRescheduled(
+        lectorEmail: String, title: String, courseTitle: String?, oldStart: LocalDateTime, newStart: LocalDateTime,
+        newEnd: LocalDateTime, occupiedSpots: Int, capacity: Int, link: LecturerLink,
+    ) = audited(AuditEventType.EMAIL_LECTOR_LESSON_RESCHEDULED, lectorEmail, courseTitle ?: title) {
+        lectorDelegate.sendLectorLessonRescheduled(lectorEmail, title, courseTitle, oldStart, newStart, newEnd, occupiedSpots, capacity, link)
+    }
+
+    override suspend fun sendLectorLessonCancelled(
+        lectorEmail: String, title: String, courseTitle: String?, start: LocalDateTime, end: LocalDateTime, link: LecturerLink,
+    ) = audited(AuditEventType.EMAIL_LECTOR_LESSON_CANCELLED, lectorEmail, courseTitle ?: title) {
+        lectorDelegate.sendLectorLessonCancelled(lectorEmail, title, courseTitle, start, end, link)
+    }
+
+    override suspend fun sendLectorCourseCancelled(
+        lectorEmail: String, title: String, cancelledLessons: List<LocalDateTime>, link: LecturerLink,
+    ) = audited(AuditEventType.EMAIL_LECTOR_COURSE_CANCELLED, lectorEmail, title) {
+        lectorDelegate.sendLectorCourseCancelled(lectorEmail, title, cancelledLessons, link)
     }
 
     // --- WalletEmailService -------------------------------------------------

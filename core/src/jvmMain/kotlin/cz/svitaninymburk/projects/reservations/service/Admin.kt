@@ -103,6 +103,8 @@ class AdminDashboardService(
         seriesLessonOptOutRepository, eventSeriesRepository, walletService, refundService,
     ),
     private val targetResolver: ReservationTargetResolver = ReservationTargetResolver(eventInstanceRepository, eventSeriesRepository),
+    /** Maily lektorům o přiřazení a změnách termínů; bez něj (testy) se neposílají. */
+    private val lecturerNotifier: LecturerNotifier? = null,
 ): AdminServiceInterface {
 
     private val logger = KtorSimpleLogger(this::class.jvmName)
@@ -699,6 +701,8 @@ class AdminDashboardService(
         val lessons = lessonsForNewSeries(series, customLessons)
         lessons.forEach { eventInstanceRepository.create(it) }
         seriesScheduleRefresher.refresh(series.id)
+        // Koncept nikomu nic nepošle — přiřazení vzniká až zveřejněním.
+        lecturerNotifier?.let { it.notifyNewAssignments(emptySet(), it.assignmentsOfSeries(series.id)) }
 
         audit.record(
             type = AuditEventType.SERIES_CREATED,
@@ -808,6 +812,7 @@ class AdminDashboardService(
                     detail = "Termín ${instance.startDateTime}",
                 )
             }
+            lecturerNotifier?.let { it.notifyNewAssignments(emptySet(), it.assignmentsOfDefinition(newDefinition.id)) }
             newDefinition.id
         } catch (e: Exception) {
             e.printStackTrace()
@@ -927,6 +932,7 @@ class AdminDashboardService(
     override suspend fun updateEventInstance(id: Uuid, request: cz.svitaninymburk.projects.reservations.event.UpdateEventInstanceRequest): Either<AdminError.UpdateEvent, Unit> = either {
         val existing = ensureNotNull(eventInstanceRepository.get(id)) { AdminError.InstanceNotFoundForEdit(id) }
         val previousStartDateTime = existing.startDateTime
+        val lecturersBefore = lecturerNotifier?.assignmentsOfInstance(id)
         eventInstanceRepository.update(
             existing.copy(
                 title = request.title,
@@ -986,6 +992,11 @@ class AdminDashboardService(
 
         existing.seriesId?.let { seriesScheduleRefresher.refresh(it) }
 
+        lecturerNotifier?.let {
+            it.notifyNewAssignments(lecturersBefore, it.assignmentsOfInstance(id))
+            it.notifyRescheduled(existing, id)
+        }
+
         audit.record(
             type = if (existing.seriesId != null) AuditEventType.LESSON_UPDATED else AuditEventType.EVENT_UPDATED,
             subjectLabel = request.title,
@@ -996,7 +1007,9 @@ class AdminDashboardService(
 
     override suspend fun setInstancePublished(id: Uuid, published: Boolean): Either<AdminError.UpdateEvent, Unit> = either {
         val existing = ensureNotNull(eventInstanceRepository.get(id)) { AdminError.InstanceNotFoundForEdit(id) }
+        val lecturersBefore = lecturerNotifier?.assignmentsOfInstance(id)
         eventInstanceRepository.update(existing.copy(isPublished = published))
+        lecturerNotifier?.let { it.notifyNewAssignments(lecturersBefore, it.assignmentsOfInstance(id)) }
 
         val type = when {
             existing.seriesId != null && published -> AuditEventType.LESSON_PUBLISHED
@@ -1009,6 +1022,7 @@ class AdminDashboardService(
 
     override suspend fun setSeriesPublished(id: Uuid, published: Boolean): Either<AdminError.UpdateSeries, Unit> = either {
         val existing = ensureNotNull(eventSeriesRepository.get(id)) { AdminError.SeriesNotFoundForEdit(id) }
+        val lecturersBefore = lecturerNotifier?.assignmentsOfSeries(id)
         eventSeriesRepository.update(existing.copy(isPublished = published))
 
         // Lekce si stav zveřejnění kopírují při založení kurzu. Bez propsání měl kurz
@@ -1024,6 +1038,8 @@ class AdminDashboardService(
             }
         }
 
+        lecturerNotifier?.let { it.notifyNewAssignments(lecturersBefore, it.assignmentsOfSeries(id)) }
+
         audit.record(
             type = if (published) AuditEventType.SERIES_PUBLISHED else AuditEventType.SERIES_UNPUBLISHED,
             subjectLabel = existing.title,
@@ -1033,6 +1049,7 @@ class AdminDashboardService(
 
     override suspend fun updateEventSeries(id: Uuid, request: cz.svitaninymburk.projects.reservations.event.UpdateEventSeriesRequest): Either<AdminError.UpdateSeries, Unit> = either {
         val existing = ensureNotNull(eventSeriesRepository.get(id)) { AdminError.SeriesNotFoundForEdit(id) }
+        val lecturersBefore = lecturerNotifier?.assignmentsOfSeries(id)
         val updated = existing.copy(
             title = request.title,
             description = request.description,
@@ -1079,6 +1096,8 @@ class AdminDashboardService(
                 }
             }
         }
+
+        lecturerNotifier?.let { it.notifyNewAssignments(lecturersBefore, it.assignmentsOfSeries(id)) }
 
         audit.record(type = AuditEventType.SERIES_UPDATED, subjectLabel = updated.title, seriesId = id)
     }
@@ -1168,6 +1187,7 @@ class AdminDashboardService(
 
     override suspend fun updateEventDefinition(id: Uuid, request: cz.svitaninymburk.projects.reservations.event.UpdateEventDefinitionRequest): Either<AdminError.UpdateDefinition, Unit> = either {
         val existing = ensureNotNull(eventDefinitionRepository.get(id)) { AdminError.DefinitionNotFound(id) }
+        val lecturersBefore = lecturerNotifier?.assignmentsOfDefinition(id)
         val updated = existing.copy(
             title = request.title,
             description = request.description,
@@ -1230,6 +1250,8 @@ class AdminDashboardService(
                 )
             }
         }
+
+        lecturerNotifier?.let { it.notifyNewAssignments(lecturersBefore, it.assignmentsOfDefinition(id)) }
     }
 
     override suspend fun deleteEventInstance(id: Uuid, refund: Boolean): Either<AdminError.DeleteEvent, Unit> = either {
@@ -1349,6 +1371,7 @@ class AdminDashboardService(
         }
 
         eventInstanceRepository.setCancelled(id)
+        lecturerNotifier?.notifyLessonCancelled(instance)
 
         audit.record(
             type = if (instance.seriesId != null) AuditEventType.LESSON_CANCELLED else AuditEventType.EVENT_CANCELLED,
@@ -1390,6 +1413,7 @@ class AdminDashboardService(
         val started = lessons.courseHasStarted(now)
 
         eventSeriesRepository.setCancelled(id)
+        lecturerNotifier?.notifyCourseCancelled(series, remaining)
 
         audit.record(
             type = AuditEventType.EVENT_CANCELLED,
@@ -1607,6 +1631,7 @@ class AdminDashboardService(
             // Mark instance as cancelled
             eventInstanceRepository.update(instance.copy(isCancelled = true))
             seriesScheduleRefresher.refresh(seriesId)
+            lecturerNotifier?.notifyLessonCancelled(instance)
 
             // Notify all active series enrollees + refund the lesson amount
             val series = eventSeriesRepository.get(seriesId)

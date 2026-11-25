@@ -38,6 +38,8 @@ class AuthenticatedEventService(
     private val eventDefinitionRepository: EventDefinitionRepository,
     private val eventInstanceRepository: EventInstanceRepository,
     private val audit: AuditService = AuditService(InMemoryAuditRepository()),
+    /** Mail lektorům, je-li akce rovnou zveřejněná; bez něj (testy) se neposílá. */
+    private val lecturerNotifier: LecturerNotifier? = null,
 ): AuthenticatedEventServiceInterface {
     override suspend fun createEventInstance(request: CreateEventInstanceRequest): Either<EventError.CreateEventInstance, Unit> = either {
         val eventDefinition = ensureNotNull(eventDefinitionRepository.get(request.definitionId)) { EventError.EventDefinitionNotFound(request.definitionId.toString()) }
@@ -71,6 +73,7 @@ class AuthenticatedEventService(
             instanceId = instance.id,
             detail = "Termín ${instance.startDateTime}",
         )
+        lecturerNotifier?.let { it.notifyNewAssignments(emptySet(), it.assignmentsOfInstance(instance.id)) }
     }
 }
 

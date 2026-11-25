@@ -3,6 +3,7 @@ package cz.svitaninymburk.projects.reservations.service
 import arrow.core.Either
 import cz.svitaninymburk.projects.reservations.bank.BankTransaction
 import cz.svitaninymburk.projects.reservations.error.EmailError
+import cz.svitaninymburk.projects.reservations.i18n.LectorAssignment
 import cz.svitaninymburk.projects.reservations.i18n.LectorTarget
 import cz.svitaninymburk.projects.reservations.reservation.MyReservationListItem
 import cz.svitaninymburk.projects.reservations.reservation.Reservation
@@ -99,6 +100,12 @@ interface EmailService {
 
 }
 
+/**
+ * Odkaz z lektorského mailu na lekci nebo kurz. [isInvite] = nese pozvánku
+ * (adresa ještě není připojená k žádnému účtu) — mail pak vysvětlí, k čemu je.
+ */
+data class LecturerLink(val url: String, val isInvite: Boolean)
+
 interface LectorEmailService {
     suspend fun sendLectorReservationNotification(
         lectorEmail: String,
@@ -111,6 +118,7 @@ interface LectorEmailService {
         occupiedSpots: Int,
         capacity: Int,
         locale: String,
+        link: LecturerLink?,
     ): Either<EmailError.SendLectorReservation, Unit>
 
     suspend fun sendLectorCancellationNotification(
@@ -122,6 +130,7 @@ interface LectorEmailService {
         occupiedSpots: Int,
         capacity: Int,
         locale: String,
+        link: LecturerLink?,
     ): Either<EmailError.SendLectorCancellation, Unit>
 
     suspend fun sendLectorLessonOptOutNotification(
@@ -133,7 +142,45 @@ interface LectorEmailService {
         occupiedSpots: Int,
         capacity: Int,
         locale: String,
+        link: LecturerLink?,
     ): Either<EmailError.SendLectorCancellation, Unit>
+
+    // Maily mimo rezervace nemají zákazníka, podle jehož jazyka by se psaly — jdou česky.
+
+    /** Lektor byl uvedený u zveřejněné akce nebo kurzu. */
+    suspend fun sendLectorAssigned(
+        lectorEmail: String,
+        assignment: LectorAssignment,
+        link: LecturerLink,
+    ): Either<EmailError.SendLectorNotice, Unit>
+
+    suspend fun sendLectorLessonRescheduled(
+        lectorEmail: String,
+        title: String,
+        courseTitle: String?,
+        oldStart: LocalDateTime,
+        newStart: LocalDateTime,
+        newEnd: LocalDateTime,
+        occupiedSpots: Int,
+        capacity: Int,
+        link: LecturerLink,
+    ): Either<EmailError.SendLectorNotice, Unit>
+
+    suspend fun sendLectorLessonCancelled(
+        lectorEmail: String,
+        title: String,
+        courseTitle: String?,
+        start: LocalDateTime,
+        end: LocalDateTime,
+        link: LecturerLink,
+    ): Either<EmailError.SendLectorNotice, Unit>
+
+    suspend fun sendLectorCourseCancelled(
+        lectorEmail: String,
+        title: String,
+        cancelledLessons: List<LocalDateTime>,
+        link: LecturerLink,
+    ): Either<EmailError.SendLectorNotice, Unit>
 }
 
 interface WalletEmailService {

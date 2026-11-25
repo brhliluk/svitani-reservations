@@ -204,6 +204,8 @@ open class ReservationService(
         audit,
     ),
     private val targetResolver: ReservationTargetResolver = ReservationTargetResolver(eventInstanceRepository, eventSeriesRepository),
+    /** Odkaz na lekci/kurz do lektorských mailů; bez něj (testy) mail odkaz nemá. */
+    private val lecturerNotifier: LecturerNotifier? = null,
 ) : ReservationServiceInterface {
 
     private val logger = KtorSimpleLogger(this::class.jvmName)
@@ -694,6 +696,7 @@ open class ReservationService(
                             occupiedSpots = newOccupiedSpots,
                             capacity = capacity,
                             locale = confirmed.locale,
+                            link = lecturerNotifier?.linkFor(email, target),
                         ).onLeft { captureEmailError(logger, "Failed to send owner reservation email to $email: $it") }
                     }
                 }
@@ -905,6 +908,7 @@ open class ReservationService(
                             occupiedSpots = lessonNow.occupiedSpots,
                             capacity = lessonNow.capacity,
                             locale = reservation.locale,
+                            link = lecturerNotifier?.lessonLink(ownerEmail, instanceId),
                         ).onLeft { captureEmailError(logger, "Failed to send owner opt-out email to $ownerEmail: $it") }
                     }
                 }
@@ -1100,6 +1104,7 @@ open class ReservationService(
                                     occupiedSpots = updatedSpots,
                                     capacity = capacity,
                                     locale = cancelledReservation.locale,
+                                    link = lecturerNotifier?.linkFor(email, target),
                                 ).onLeft { captureEmailError(logger, "Failed to send owner cancellation email to $email: $it") }
                             }
                         }
