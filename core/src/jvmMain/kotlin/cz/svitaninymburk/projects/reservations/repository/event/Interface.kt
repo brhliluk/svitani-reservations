@@ -15,6 +15,13 @@ interface EventDefinitionRepository {
     suspend fun delete(id: Uuid): Boolean
     suspend fun findAllPaged(page: Int, pageSize: Int, excludeIds: Set<Uuid> = emptySet()): List<EventDefinition>
     suspend fun countAll(excludeIds: Set<Uuid> = emptySet()): Long
+
+    /**
+     * Záznamy, v jejichž vlastních `ownerEmails` je některá z [emails] (normalizované,
+     * porovnává se bez ohledu na velikost písmen). Bez dědění z kurzu či definice —
+     * to skládá volající.
+     */
+    suspend fun findByOwnerEmails(emails: Set<String>): List<EventDefinition>
 }
 
 interface EventInstanceRepository {
@@ -52,6 +59,13 @@ interface EventInstanceRepository {
     /** Počet lekcí kurzu bez zrušených — to, co uživatel vnímá jako „počet lekcí“. */
     suspend fun countActiveBySeries(seriesId: Uuid): Long
     suspend fun setCancelled(id: Uuid)
+
+    /**
+     * Záznamy, v jejichž vlastních `ownerEmails` je některá z [emails] (normalizované,
+     * porovnává se bez ohledu na velikost písmen). Bez dědění z kurzu či definice —
+     * to skládá volající.
+     */
+    suspend fun findByOwnerEmails(emails: Set<String>): List<EventInstance>
 }
 
 interface EventSeriesRepository {
@@ -69,4 +83,11 @@ interface EventSeriesRepository {
     suspend fun decrementOccupiedSpots(seriesId: Uuid, amount: Int): Int?
     suspend fun getAllByDefinitionIds(definitionIds: List<Uuid>): List<EventSeries>
     suspend fun setCancelled(id: Uuid)
+
+    /**
+     * Záznamy, v jejichž vlastních `ownerEmails` je některá z [emails] (normalizované,
+     * porovnává se bez ohledu na velikost písmen). Bez dědění z kurzu či definice —
+     * to skládá volající.
+     */
+    suspend fun findByOwnerEmails(emails: Set<String>): List<EventSeries>
 }

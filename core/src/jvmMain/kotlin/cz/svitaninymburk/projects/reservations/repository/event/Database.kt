@@ -51,6 +51,18 @@ private fun getOwnerEmailsMap(entityType: String, entityIds: Collection<Uuid>): 
         .mapValues { (_, rows) -> rows.map { it[EventOwnerEmailsTable.email] } }
 }
 
+/** Id záznamů daného typu, které mají ve vlastních `ownerEmails` některou z [emails]. */
+private fun ownedEntityIds(entityType: String, emails: Set<String>): List<Uuid> {
+    if (emails.isEmpty()) return emptyList()
+    return EventOwnerEmailsTable.selectAll()
+        .where {
+            (EventOwnerEmailsTable.entityType eq entityType) and
+            (EventOwnerEmailsTable.email.trim().lowerCase() inList emails.toList())
+        }
+        .map { it[EventOwnerEmailsTable.entityId] }
+        .distinct()
+}
+
 private fun setOwnerEmails(entityType: String, entityId: Uuid, emails: List<String>) {
     EventOwnerEmailsTable.deleteWhere {
         (EventOwnerEmailsTable.entityType eq entityType) and
@@ -228,6 +240,11 @@ fun ResultRow.toEventInstance(ownerEmails: List<String>): EventInstance = EventI
 
 class ExposedEventDefinitionRepository : EventDefinitionRepository {
 
+    override suspend fun findByOwnerEmails(emails: Set<String>): List<EventDefinition> {
+        val ids = dbQuery { ownedEntityIds(EntityType.DEFINITION, emails) }
+        return if (ids.isEmpty()) emptyList() else getAll(ids)
+    }
+
     override suspend fun get(id: Uuid): EventDefinition? = dbQuery {
         val row = EventDefinitionsTable.selectAll()
             .where { EventDefinitionsTable.id eq id }
@@ -337,6 +354,11 @@ class ExposedEventDefinitionRepository : EventDefinitionRepository {
 // --- EVENT SERIES REPOSITORY ---
 
 class ExposedEventSeriesRepository : EventSeriesRepository {
+
+    override suspend fun findByOwnerEmails(emails: Set<String>): List<EventSeries> {
+        val ids = dbQuery { ownedEntityIds(EntityType.SERIES, emails) }
+        return if (ids.isEmpty()) emptyList() else getAll(ids)
+    }
 
     override suspend fun get(id: Uuid): EventSeries? = dbQuery {
         val row = EventSeriesTable.selectAll()
@@ -505,6 +527,11 @@ class ExposedEventSeriesRepository : EventSeriesRepository {
 // --- EVENT INSTANCE REPOSITORY ---
 
 class ExposedEventInstanceRepository : EventInstanceRepository {
+
+    override suspend fun findByOwnerEmails(emails: Set<String>): List<EventInstance> {
+        val ids = dbQuery { ownedEntityIds(EntityType.INSTANCE, emails) }
+        return if (ids.isEmpty()) emptyList() else getAll(ids)
+    }
 
     override suspend fun get(id: Uuid): EventInstance? = dbQuery {
         val row = EventInstancesTable.selectAll()

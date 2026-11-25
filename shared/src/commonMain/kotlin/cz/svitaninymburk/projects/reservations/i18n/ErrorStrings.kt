@@ -65,6 +65,12 @@ interface ErrorStrings {
     val errorClaimLinkExpired: String
     fun errorClaimEmailSendFailed(cause: String): String
 
+    // Lecturer errors
+    val errorLecturerNotLoggedIn: String
+    val errorLecturerEventNotFound: String
+    val errorLecturerLinkInvalid: String
+    val errorLecturerLinkExpired: String
+
     // Event errors
     fun errorEventInstanceNotFoundId(id: String): String
     fun errorEventDefinitionNotFoundId(id: String): String

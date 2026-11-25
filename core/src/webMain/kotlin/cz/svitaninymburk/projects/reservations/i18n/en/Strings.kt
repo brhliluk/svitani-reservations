@@ -277,6 +277,7 @@ object EnStrings : AppStrings {
         AuditEventType.RESERVATION_CANCELLED -> "Reservation cancelled"
         AuditEventType.RESERVATION_CANCEL_REJECTED -> "Cancellation rejected"
         AuditEventType.RESERVATION_CLAIMED -> "Reservation linked to account"
+        AuditEventType.LECTURER_LINKED -> "Lecturer linked address to account"
         AuditEventType.RESERVATION_LESSON_OPT_OUT -> "Lesson opt-out"
         AuditEventType.RESERVATION_LESSON_OPT_OUT_REVOKED -> "Lesson opt-out revoked"
         AuditEventType.LESSON_RESCHEDULED -> "Lesson rescheduled"
@@ -833,6 +834,10 @@ object EnStrings : AppStrings {
     override val errorNothingToClaim = "We found no reservation under your e-mail that could be added."
     override val errorClaimLinkInvalid = "This link is no longer valid. Try sending yourself a new one."
     override val errorClaimLinkExpired = "The link has expired. Send yourself a new one."
+    override val errorLecturerNotLoggedIn = "Please log in to see your lessons."
+    override val errorLecturerEventNotFound = "This lesson doesn't exist or you don't have access to it."
+    override val errorLecturerLinkInvalid = "This link is not valid. Use the link from the latest e-mail."
+    override val errorLecturerLinkExpired = "The link has expired. A new one comes with the next lesson e-mail, or contact the administrator."
     override fun errorClaimEmailSendFailed(cause: String) = "The e-mail with the link could not be sent: $cause"
 
     override fun errorEventInstanceNotFoundId(id: String) = "Event with id $id not found"

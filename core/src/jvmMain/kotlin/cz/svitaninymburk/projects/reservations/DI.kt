@@ -30,6 +30,8 @@ import cz.svitaninymburk.projects.reservations.repository.reservation.ExposedRes
 import cz.svitaninymburk.projects.reservations.repository.reservation.ExposedSeriesLessonOptOutRepository
 import cz.svitaninymburk.projects.reservations.repository.claim.ExposedReservationClaimTokenRepository
 import cz.svitaninymburk.projects.reservations.repository.claim.ReservationClaimTokenRepository
+import cz.svitaninymburk.projects.reservations.repository.lecturer.ExposedLecturerRepository
+import cz.svitaninymburk.projects.reservations.repository.lecturer.LecturerRepository
 import cz.svitaninymburk.projects.reservations.repository.reservation.InMemoryReservationRepository
 import cz.svitaninymburk.projects.reservations.repository.reservation.ReservationRepository
 import cz.svitaninymburk.projects.reservations.repository.reservation.SeriesLessonOptOutRepository
@@ -131,7 +133,7 @@ val appModule = module {
     single { AppSettingsProvider(get()) }
     single { AppSettingsService(get(), get(), get()) } bind AppSettingsServiceInterface::class
 
-    single { AuthService(get(), get(), get(), get(), get(), get(), get()) } bind AuthServiceInterface::class
+    single { AuthService(get(), get(), get(), get(), get(), get(), get(), lecturerAccess = get()) } bind AuthServiceInterface::class
     single { AuthRefreshTokenService(get(), get(), get()) } bind RefreshTokenServiceInterface::class
     single { RefreshTokenService(get(), get()) }
     single { EventService(get(), get(), get()) } bind EventServiceInterface::class
@@ -185,4 +187,20 @@ val appModule = module {
     }
     single { AdminDashboardService(get(), get(), get(), get(), get(), get(), get(), walletService = get(), refundService = get(), seriesLessonOptOutRepository = get(), seriesScheduleRefresher = get(), waitlistPromoter = get(), audit = get(), auditRepository = get(), emailResender = get(), emailDispatcher = get(), lessonOptOutRefunds = get(), targetResolver = get()) } bind AdminServiceInterface::class
     single { UserService(get(), get()) }
+
+    // Lektoři
+    single<LecturerRepository> { ExposedLecturerRepository() }
+    single {
+        LecturerAccess(
+            eventDefinitionRepository = get(),
+            eventSeriesRepository = get(),
+            eventInstanceRepository = get(),
+            reservationRepository = get(),
+            seriesLessonOptOutRepository = get(),
+            lecturerRepository = get(),
+            userRepository = get(),
+            audit = get(),
+        )
+    }
+    single { LecturerService(get()) } bind LecturerServiceInterface::class
 }

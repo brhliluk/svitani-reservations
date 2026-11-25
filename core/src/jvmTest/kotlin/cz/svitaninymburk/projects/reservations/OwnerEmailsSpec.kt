@@ -42,6 +42,11 @@ class OwnerEmailsSpec {
     }
 
     @Test
+    fun duplicatesDifferingOnlyInCaseAreDedupedKeepingFirstSpelling() {
+        assertEquals(listOf("Jana@X.cz"), parseOwnerEmails(listOf("Jana@X.cz", "jana@x.cz")))
+    }
+
+    @Test
     fun blankOrWhitespaceOnlyRowContributesNothing() {
         assertEquals(emptyList(), parseOwnerEmails(listOf("", "   ")))
     }

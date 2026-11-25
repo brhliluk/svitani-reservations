@@ -60,6 +60,8 @@ enum class AuditEventType(val category: AuditCategory) {
     LESSON_PUBLISHED(AuditCategory.MANAGEMENT),
     LESSON_UNPUBLISHED(AuditCategory.MANAGEMENT),
     LESSON_DELETED(AuditCategory.MANAGEMENT),
+    /** Lektor si ověřenou adresu z `ownerEmails` připojil k účtu (odkaz z mailu, Google). */
+    LECTURER_LINKED(AuditCategory.MANAGEMENT),
 
     // Platby
     PAYMENT_PAIRED_AUTO(AuditCategory.PAYMENT),

@@ -6,6 +6,7 @@ import cz.svitaninymburk.projects.reservations.routing.adminRoutes
 import cz.svitaninymburk.projects.reservations.service.AuthServiceInterface
 import cz.svitaninymburk.projects.reservations.service.AuthenticatedReservationServiceInterface
 import cz.svitaninymburk.projects.reservations.service.EventServiceInterface
+import cz.svitaninymburk.projects.reservations.service.LecturerServiceInterface
 import cz.svitaninymburk.projects.reservations.service.RefreshTokenServiceInterface
 import cz.svitaninymburk.projects.reservations.service.ReservationServiceInterface
 import cz.svitaninymburk.projects.reservations.service.UserServiceInterface
@@ -40,6 +41,7 @@ fun Application.configureRouting(features: List<ServerFeature> = emptyList()) {
             applyRoutes(getServiceManager<RefreshTokenServiceInterface>(), RpcSerializersModules)
             applyRoutes(getServiceManager<AuthenticatedReservationServiceInterface>(), RpcSerializersModules)
             applyRoutes(getServiceManager<UserServiceInterface>(), RpcSerializersModules)
+            applyRoutes(getServiceManager<LecturerServiceInterface>(), RpcSerializersModules)
             mobileSecuredRoutes()
         }
 

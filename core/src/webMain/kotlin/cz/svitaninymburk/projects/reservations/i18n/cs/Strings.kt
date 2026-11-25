@@ -282,6 +282,7 @@ object CsStrings : AppStrings, ErrorStrings by CsErrorStrings {
         AuditEventType.RESERVATION_CANCELLED -> "Storno rezervace"
         AuditEventType.RESERVATION_CANCEL_REJECTED -> "Odmítnuté storno"
         AuditEventType.RESERVATION_CLAIMED -> "Přidání rezervace k účtu"
+        AuditEventType.LECTURER_LINKED -> "Lektor připojil adresu k účtu"
         AuditEventType.RESERVATION_LESSON_OPT_OUT -> "Omluvenka z lekce"
         AuditEventType.RESERVATION_LESSON_OPT_OUT_REVOKED -> "Omluvenka vzata zpět"
         AuditEventType.LESSON_RESCHEDULED -> "Lekce přesunuta"

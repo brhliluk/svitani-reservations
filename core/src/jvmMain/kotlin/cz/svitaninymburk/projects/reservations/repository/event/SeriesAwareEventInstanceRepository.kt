@@ -52,6 +52,9 @@ class SeriesAwareEventInstanceRepository(
     override suspend fun getAllPublished(): List<EventInstance> =
         enrich(delegate.getAllPublished())
 
+    override suspend fun findByOwnerEmails(emails: Set<String>): List<EventInstance> =
+        enrich(delegate.findByOwnerEmails(emails))
+
     override suspend fun getAllByDefinitionIds(definitionIds: List<Uuid>): List<EventInstance> =
         enrich(delegate.getAllByDefinitionIds(definitionIds))
 

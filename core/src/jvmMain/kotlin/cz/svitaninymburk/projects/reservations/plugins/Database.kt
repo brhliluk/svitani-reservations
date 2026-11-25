@@ -11,6 +11,8 @@ import cz.svitaninymburk.projects.reservations.repository.event.EventDefinitions
 import cz.svitaninymburk.projects.reservations.repository.event.EventInstancesTable
 import cz.svitaninymburk.projects.reservations.repository.event.EventOwnerEmailsTable
 import cz.svitaninymburk.projects.reservations.repository.event.EventSeriesTable
+import cz.svitaninymburk.projects.reservations.repository.lecturer.LecturerEmailsTable
+import cz.svitaninymburk.projects.reservations.repository.lecturer.LecturerInviteTokensTable
 import cz.svitaninymburk.projects.reservations.repository.payment.PaymentEventsTable
 import cz.svitaninymburk.projects.reservations.repository.reservation.ReservationsTable
 import cz.svitaninymburk.projects.reservations.repository.reservation.SeriesLessonOptOutsTable
@@ -159,6 +161,8 @@ private val ALL_TABLES = arrayOf<Table>(
     ReservationAttendanceTable,
     AuditEventsTable,
     ReservationClaimTokensTable,
+    LecturerEmailsTable,
+    LecturerInviteTokensTable,
 )
 
 /** Krok, který nesmí shodit start: chyba se zaloguje a start pokračuje. */

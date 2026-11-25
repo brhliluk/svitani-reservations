@@ -25,6 +25,8 @@ import io.ktor.util.date.GMTDate
 import kotlinx.datetime.toLocalDateTime
 import org.mindrot.jbcrypt.BCrypt
 import kotlin.reflect.KClass
+import io.ktor.util.logging.KtorSimpleLogger
+import kotlin.reflect.jvm.jvmName
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
@@ -39,7 +41,11 @@ class AuthService(
     private val tokenService: JwtTokenService,
     private val hashingService: HashingService,
     private val walletService: WalletService,
+    /** Přihlášení přes Google ověřilo adresu — lektor ji tak má připojenou i bez pozvánky. */
+    private val lecturerAccess: LecturerAccess? = null,
 ): AuthServiceInterface {
+
+    private val logger = KtorSimpleLogger(this::class.jvmName)
 
     override suspend fun loginWithGoogle(token: String): Either<AuthError.LoginWithGoogle, AuthResponse> = either {
         val googleUser = ensureNotNull(googleAuth.verifyToken(token)) {
@@ -63,6 +69,13 @@ class AuthService(
             if (user is User.Email) {
                 user = userRepository.linkGoogleAccount(user.id, googleUser.googleSub)
             }
+        }
+
+        // Adresa z Google tokenu, ne z účtu: e-mail účtu jde přepsat bez ověření.
+        // Přihlášení na tom nesmí spadnout — připojení zkusí i příští login.
+        lecturerAccess?.let { access ->
+            runCatching { access.linkVerifiedEmail(user.id, googleUser.email, Clock.System.now(), "přihlášení přes Google") }
+                .onFailure { logger.error("Failed to link lecturer email on Google login user=${user.id}", it) }
         }
 
         val accessToken = tokenService.generateToken(user)

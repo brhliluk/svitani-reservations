@@ -4,6 +4,7 @@ import arrow.core.getOrNone
 import cz.svitaninymburk.projects.reservations.event.EventDefinition
 import cz.svitaninymburk.projects.reservations.event.EventInstance
 import cz.svitaninymburk.projects.reservations.event.EventSeries
+import cz.svitaninymburk.projects.reservations.event.normalizeEmail
 import kotlinx.datetime.LocalDateTime
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.uuid.Uuid
@@ -11,6 +12,9 @@ import kotlin.uuid.Uuid
 
 class InMemoryEventDefinitionRepository : EventDefinitionRepository {
     private val events = ConcurrentHashMap<Uuid, EventDefinition>()
+
+    override suspend fun findByOwnerEmails(emails: Set<String>): List<EventDefinition> =
+        events.values.filter { item -> item.ownerEmails.any { normalizeEmail(it) in emails } }
 
     override suspend fun get(id: Uuid): EventDefinition? = events[id]
     override suspend fun getAll(definitionIds: List<Uuid>?): List<EventDefinition> {
@@ -53,6 +57,9 @@ class InMemoryEventDefinitionRepository : EventDefinitionRepository {
 class InMemoryEventInstanceRepository : EventInstanceRepository {
 
     private val instances = ConcurrentHashMap<Uuid, EventInstance>()
+
+    override suspend fun findByOwnerEmails(emails: Set<String>): List<EventInstance> =
+        instances.values.filter { item -> item.ownerEmails.any { normalizeEmail(it) in emails } }
 
     override suspend fun get(id: Uuid): EventInstance? {
         return instances[id]
@@ -185,6 +192,9 @@ class InMemoryEventInstanceRepository : EventInstanceRepository {
 
 class InMemoryEventSeriesRepository : EventSeriesRepository {
     private val instances = ConcurrentHashMap<Uuid, EventSeries>()
+
+    override suspend fun findByOwnerEmails(emails: Set<String>): List<EventSeries> =
+        instances.values.filter { item -> item.ownerEmails.any { normalizeEmail(it) in emails } }
 
     override suspend fun get(id: Uuid): EventSeries? = instances[id]
     override suspend fun getAll(seriesIds: List<Uuid>?): List<EventSeries> {

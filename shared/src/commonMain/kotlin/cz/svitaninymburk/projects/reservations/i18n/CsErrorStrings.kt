@@ -61,6 +61,10 @@ object CsErrorStrings : ErrorStrings {
     override val errorNothingToClaim = "Na váš e-mail nemáme žádnou rezervaci, kterou by šlo přidat."
     override val errorClaimLinkInvalid = "Tenhle odkaz už neplatí. Zkuste si poslat nový."
     override val errorClaimLinkExpired = "Platnost odkazu vypršela. Pošlete si nový."
+    override val errorLecturerNotLoggedIn = "Pro zobrazení lekcí se přihlaste."
+    override val errorLecturerEventNotFound = "Tahle lekce neexistuje, nebo k ní nemáte přístup."
+    override val errorLecturerLinkInvalid = "Tenhle odkaz neplatí. Použijte odkaz z posledního e-mailu."
+    override val errorLecturerLinkExpired = "Platnost odkazu vypršela. Nový přijde s dalším e-mailem o lekci, nebo napište správci."
     override fun errorClaimEmailSendFailed(cause: String) = "E-mail s odkazem se nepodařilo odeslat: $cause"
 
     override fun errorEventInstanceNotFoundId(id: String) = "Událost s id $id nenalezena"
