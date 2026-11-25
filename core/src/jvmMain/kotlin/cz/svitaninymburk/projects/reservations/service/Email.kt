@@ -505,13 +505,15 @@ class GmailEmailService(
         eventTitle: String,
         lessonDate: kotlinx.datetime.LocalDate,
         isLateCancellation: Boolean,
+        occupiedSpots: Int,
+        capacity: Int,
         locale: String,
     ): Either<EmailError.SendLectorCancellation, Unit> = either { withContext(Dispatchers.IO) { catch({
         val s = emailStringsFor(locale)
         val email = setupEmail()
         email.addTo(lectorEmail)
         email.withSubject(s.lectorLessonOptOutSubject(eventTitle))
-        email.withPlainText(s.lectorLessonOptOutBody(contactName, eventTitle, lessonDate, isLateCancellation))
+        email.withPlainText(s.lectorLessonOptOutBody(contactName, eventTitle, lessonDate, isLateCancellation, occupiedSpots, capacity))
         email.sendWithRetry()
     }) { e: MailException ->
         raise(EmailError.SendLectorCancellationFailed(e.fullMessage()))
@@ -762,9 +764,11 @@ class ConsoleEmailService : EmailService, LectorEmailService, WalletEmailService
         eventTitle: String,
         lessonDate: kotlinx.datetime.LocalDate,
         isLateCancellation: Boolean,
+        occupiedSpots: Int,
+        capacity: Int,
         locale: String,
     ): Either<EmailError.SendLectorCancellation, Unit> {
-        println("📧 [MOCK] Lector lesson opt-out → $lectorEmail | $contactName | $eventTitle | $lessonDate")
+        println("📧 [MOCK] Lector lesson opt-out → $lectorEmail | $contactName | $eventTitle | $lessonDate | Occupancy: $occupiedSpots/$capacity")
         return Unit.right()
     }
 

@@ -130,6 +130,8 @@ interface LectorEmailService {
         eventTitle: String,
         lessonDate: LocalDate,
         isLateCancellation: Boolean,
+        occupiedSpots: Int,
+        capacity: Int,
         locale: String,
     ): Either<EmailError.SendLectorCancellation, Unit>
 }

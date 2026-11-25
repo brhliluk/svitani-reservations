@@ -87,7 +87,7 @@ interface EmailStrings {
     fun lessonOptOutSubject(eventTitle: String): String
     fun lessonOptOutBody(eventTitle: String, lessonDate: LocalDate, isLate: Boolean): String
     fun lectorLessonOptOutSubject(eventTitle: String): String
-    fun lectorLessonOptOutBody(contactName: String, eventTitle: String, lessonDate: LocalDate, isLate: Boolean): String
+    fun lectorLessonOptOutBody(contactName: String, eventTitle: String, lessonDate: LocalDate, isLate: Boolean, occupiedSpots: Int, capacity: Int): String
 
     // Waitlist
     fun waitlistConfirmationSubject(eventTitle: String): String
@@ -206,9 +206,9 @@ object CsEmailStrings : EmailStrings {
         return base + lateNote
     }
     override fun lectorLessonOptOutSubject(eventTitle: String) = "Odhlášení z lekce: $eventTitle"
-    override fun lectorLessonOptOutBody(contactName: String, eventTitle: String, lessonDate: LocalDate, isLate: Boolean): String {
+    override fun lectorLessonOptOutBody(contactName: String, eventTitle: String, lessonDate: LocalDate, isLate: Boolean, occupiedSpots: Int, capacity: Int): String {
         val lateNote = if (isLate) " (pozdní odhlášení)" else ""
-        return "$contactName se odhlásil/a z lekce kurzu \"$eventTitle\" dne $lessonDate$lateNote."
+        return "$contactName se odhlásil/a z lekce kurzu \"$eventTitle\" dne $lessonDate$lateNote.\n\nObsazenost lekce: $occupiedSpots / $capacity míst"
     }
     override fun waitlistConfirmationSubject(eventTitle: String) = "Jste náhradník: $eventTitle"
     override val waitlistConfirmationHeading = "Jste na čekací listině"
@@ -339,9 +339,9 @@ object EnEmailStrings : EmailStrings {
         return base + lateNote
     }
     override fun lectorLessonOptOutSubject(eventTitle: String) = "Lesson unsubscription: $eventTitle"
-    override fun lectorLessonOptOutBody(contactName: String, eventTitle: String, lessonDate: LocalDate, isLate: Boolean): String {
+    override fun lectorLessonOptOutBody(contactName: String, eventTitle: String, lessonDate: LocalDate, isLate: Boolean, occupiedSpots: Int, capacity: Int): String {
         val lateNote = if (isLate) " (late cancellation)" else ""
-        return "$contactName unsubscribed from a lesson of \"$eventTitle\" on $lessonDate$lateNote."
+        return "$contactName unsubscribed from a lesson of \"$eventTitle\" on $lessonDate$lateNote.\n\nLesson occupancy: $occupiedSpots / $capacity spots"
     }
     override fun waitlistConfirmationSubject(eventTitle: String) = "You are a substitute: $eventTitle"
     override val waitlistConfirmationHeading = "You are on the waitlist"

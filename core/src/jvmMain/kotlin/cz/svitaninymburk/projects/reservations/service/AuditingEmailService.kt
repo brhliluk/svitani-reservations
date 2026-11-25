@@ -211,9 +211,13 @@ class AuditingEmailService(
         eventTitle: String,
         lessonDate: LocalDate,
         isLateCancellation: Boolean,
+        occupiedSpots: Int,
+        capacity: Int,
         locale: String,
     ) = audited(AuditEventType.EMAIL_LECTOR_LESSON_OPT_OUT, lectorEmail, contactName) {
-        lectorDelegate.sendLectorLessonOptOutNotification(lectorEmail, contactName, eventTitle, lessonDate, isLateCancellation, locale)
+        lectorDelegate.sendLectorLessonOptOutNotification(
+            lectorEmail, contactName, eventTitle, lessonDate, isLateCancellation, occupiedSpots, capacity, locale,
+        )
     }
 
     // --- WalletEmailService -------------------------------------------------

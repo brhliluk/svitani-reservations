@@ -1828,6 +1828,9 @@ class PaginationSpec {
 class CapturingLectorEmailService : LectorEmailService {
     val sentEmails = mutableListOf<String>()
 
+    /** Obsazenost lekce (obsazeno to kapacita) z každého mailu o omluvence. */
+    val optOutOccupancies = mutableListOf<Pair<Int, Int>>()
+
     override suspend fun sendLectorReservationNotification(
         lectorEmail: String, contactName: String, contactEmail: String, contactPhone: String?,
         seatCount: Int, eventTitle: String, target: LectorTarget, occupiedSpots: Int, capacity: Int, locale: String,
@@ -1846,9 +1849,10 @@ class CapturingLectorEmailService : LectorEmailService {
 
     override suspend fun sendLectorLessonOptOutNotification(
         lectorEmail: String, contactName: String, eventTitle: String,
-        lessonDate: LocalDate, isLateCancellation: Boolean, locale: String,
+        lessonDate: LocalDate, isLateCancellation: Boolean, occupiedSpots: Int, capacity: Int, locale: String,
     ): Either<EmailError.SendLectorCancellation, Unit> {
         sentEmails.add(lectorEmail)
+        optOutOccupancies.add(occupiedSpots to capacity)
         return Unit.right()
     }
 }

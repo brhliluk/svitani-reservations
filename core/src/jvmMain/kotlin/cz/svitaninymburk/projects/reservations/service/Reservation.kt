@@ -892,6 +892,9 @@ open class ReservationService(
                     // Jen z lekce to nestačí: e-mail přidaný ke kurzu až po vytvoření lekcí
                     // na ně nedoputuje a lektor by se o omluvenkách nedozvěděl.
                     val ownerEmails = resolveOwnerEmails(ReservationTarget.Instance(instance))
+                    // Obsazenost načíst znovu až teď: `instance` je stav před omluvenkou a
+                    // repository dopočítá zátěž kurzu i s omluvenkami a posunem z pořadníku.
+                    val lessonNow = eventInstanceRepository.get(instanceId) ?: instance
                     ownerEmails.forEach { ownerEmail ->
                         lectorEmailService.sendLectorLessonOptOutNotification(
                             lectorEmail = ownerEmail,
@@ -899,6 +902,8 @@ open class ReservationService(
                             eventTitle = instance.title,
                             lessonDate = instance.startDateTime.date,
                             isLateCancellation = isLate,
+                            occupiedSpots = lessonNow.occupiedSpots,
+                            capacity = lessonNow.capacity,
                             locale = reservation.locale,
                         ).onLeft { captureEmailError(logger, "Failed to send owner opt-out email to $ownerEmail: $it") }
                     }
