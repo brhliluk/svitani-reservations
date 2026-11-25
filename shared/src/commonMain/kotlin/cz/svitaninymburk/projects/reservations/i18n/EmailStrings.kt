@@ -239,7 +239,7 @@ object CsEmailStrings : EmailStrings {
     }
     override fun lectorDetailLink(url: String) = "Detail a seznam účastníků: $url"
     override val lectorInviteNote =
-        "Odkaz vám po přihlášení (nebo založení účtu) nabídne přidat si lekce k vlastnímu účtu — pak je najdete v nabídce „Moje lekce“. Platí 30 dní, další e-mail přinese nový."
+        "Odkaz vám po přihlášení (nebo založení účtu) nabídne přidat si lekce k vlastnímu účtu — pak je najdete v nabídce „Moje lekce“. Odkaz platí jen omezenou dobu — kdyby už nefungoval, použijte ten z nejnovějšího e-mailu od nás."
     override fun lectorAssignedSubject(assignment: LectorAssignment) = when (assignment) {
         is LectorAssignment.Course -> "Jste lektor kurzu: ${assignment.title}"
         is LectorAssignment.Occasion -> "Jste lektor: ${assignment.title} \u2014 ${assignment.start.humanReadable}"
@@ -406,7 +406,7 @@ object EnEmailStrings : EmailStrings {
     }
     override fun lectorDetailLink(url: String) = "Details and participants: $url"
     override val lectorInviteNote =
-        "After you sign in (or create an account), the link lets you add the lessons to your own account — you will then find them under \"My lessons\". It is valid for 30 days; the next e-mail brings a new one."
+        "After you sign in (or create an account), the link lets you add the lessons to your own account — you will then find them under \"My lessons\". The link is only valid for a limited time — if it no longer works, use the one from our most recent e-mail."
     override fun lectorAssignedSubject(assignment: LectorAssignment) = when (assignment) {
         is LectorAssignment.Course -> "You are the lecturer of: ${assignment.title}"
         is LectorAssignment.Occasion -> "You are the lecturer of: ${assignment.title} \u2014 ${assignment.start.humanReadable}"
