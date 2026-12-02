@@ -21,20 +21,20 @@ fun IComponent.ConsentBanner() {
     if (!Analytics.needsConsentDecision) return
     val currentStrings by strings
 
-    div(className = "fixed inset-x-0 bottom-0 z-[150] p-4 pointer-events-none") {
-        div(className = "max-w-3xl mx-auto card bg-base-100 shadow-xl border border-base-300 pointer-events-auto") {
-            div(className = "card-body p-4 gap-3 sm:flex-row sm:items-center") {
-                p(className = "text-sm text-base-content/80 flex-1") {
+    div(className = "fixed inset-x-0 bottom-0 z-[150] p-2 sm:p-4 pointer-events-none") {
+        div(className = "max-w-2xl mx-auto card bg-base-100 shadow-xl border border-base-300 pointer-events-auto") {
+            div(className = "card-body p-3 gap-3 flex-row items-center") {
+                p(className = "text-xs sm:text-sm text-base-content/80 flex-1") {
                     +currentStrings.cookieBannerText
                     +" "
                     a(href = "/privacy", className = "link") { +currentStrings.cookieBannerMore }
                 }
                 div(className = "flex gap-2 shrink-0") {
-                    button(className = "btn btn-sm btn-primary flex-1 sm:flex-none") {
+                    button(className = "btn btn-sm btn-primary") {
                         +currentStrings.cookieBannerReject
                         onClick { Analytics.setConsent(false) }
                     }
-                    button(className = "btn btn-sm btn-primary flex-1 sm:flex-none") {
+                    button(className = "btn btn-sm btn-primary") {
                         +currentStrings.cookieBannerAccept
                         onClick { Analytics.setConsent(true) }
                     }

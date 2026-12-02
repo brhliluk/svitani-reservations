@@ -895,10 +895,10 @@ object EnStrings : AppStrings {
     override val privacyPolicyLink = "Privacy Policy"
     override val privacyCookiesHeading = "Cookies, analytics and ad measurement"
     override val privacyCookiesBody = "We use a strictly necessary cookie for signing in, which does not require consent. Only with your consent do we also use Google Analytics and Google Ads cookies to understand how the reservation system is used, to improve it and to learn which of our ads lead to a reservation. We do not personalise ads for you based on this. This involves a pseudonymous browser identifier, the pages you visit (without reservation identifiers or links from emails), device information and approximate location. Data may be transferred to Google LLC in the USA, which participates in the EU-US Data Privacy Framework. The legal basis is your consent under Art. 6(1)(a) GDPR; you can withdraw it at any time via the “Cookie settings” link in the page footer. The _ga cookies are kept for up to 2 years, the _gcl cookies for up to 90 days. Without consent, Google services are not loaded at all."
-    override val cookieBannerText = "We would like to use Google Analytics and Google Ads to measure how reservations are used and which of our ads lead to them. We only store cookies for these measurements with your consent."
+    override val cookieBannerText = "We use cookies to measure traffic and ads."
     override val cookieBannerAccept = "Allow"
     override val cookieBannerReject = "Decline"
-    override val cookieBannerMore = "More information"
+    override val cookieBannerMore = "More"
     override val cookieSettingsLink = "Cookie settings"
     override val registrationPrivacyNote = "By registering, you acknowledge our"
 

@@ -822,10 +822,10 @@ object CsStrings : AppStrings, ErrorStrings by CsErrorStrings {
     override val privacyPolicyLink = "Zásady ochrany osobních údajů"
     override val privacyCookiesHeading = "Cookies, měření návštěvnosti a reklam"
     override val privacyCookiesBody = "Pro přihlášení používáme nezbytnou cookie, která souhlas nevyžaduje. Jen s vaším souhlasem používáme také cookies služeb Google Analytics a Google Ads, abychom věděli, jak se rezervační systém používá, mohli ho zlepšovat a zjistili, které naše reklamy vedou k rezervaci. Reklamy vám na jejich základě nepersonalizujeme. Zpracovává se pseudonymní identifikátor prohlížeče, navštívené stránky (bez identifikátorů rezervací a odkazů z e-mailů), údaje o zařízení a přibližná poloha. Údaje mohou být předány společnosti Google LLC v USA, která je zapojena do rámce EU-US Data Privacy Framework. Právní základ je souhlas dle čl. 6 odst. 1 písm. a) GDPR; můžete ho kdykoli odvolat odkazem „Nastavení cookies“ v patičce stránky. Cookies _ga se uchovávají nejvýše 2 roky, cookies _gcl nejvýše 90 dní. Bez souhlasu se služby Googlu vůbec nenačtou."
-    override val cookieBannerText = "Rádi bychom pomocí Google Analytics a Google Ads měřili, jak se rezervace používají a které naše reklamy k nim vedou. Cookies pro tato měření uložíme jen s vaším souhlasem."
+    override val cookieBannerText = "Používáme cookies k měření návštěvnosti a reklam."
     override val cookieBannerAccept = "Povolit"
     override val cookieBannerReject = "Odmítnout"
-    override val cookieBannerMore = "Více informací"
+    override val cookieBannerMore = "Více"
     override val cookieSettingsLink = "Nastavení cookies"
     override val registrationPrivacyNote = "Registrací berete na vědomí naše"
 
