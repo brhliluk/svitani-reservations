@@ -17,6 +17,8 @@ import kotlin.uuid.Uuid
 @Composable
 fun IComponent.SeriesLessonsCard(
     lessons: List<EventInstance>?,
+    /** Samostatné akce ze šablony kurzu — viz `getSeriesExtraLessons`. */
+    extraLessons: List<EventInstance>,
     togglingDropInId: Uuid?,
     onAddLesson: () -> Unit,
     onToggleDropIn: (EventInstance) -> Unit,
@@ -70,6 +72,44 @@ fun IComponent.SeriesLessonsCard(
                                     onEdit = { router.navigate("/admin/events/instance/${lesson.id}/edit") },
                                     onCancel = { onCancelLesson(lesson) },
                                 )
+                            }
+                        }
+                    }
+                }
+            }
+            if (extraLessons.isNotEmpty()) {
+                ExtraLessons(extraLessons, onOpenDetail = { router.navigate("/admin/events/instance/${it.id}") })
+            }
+        }
+    }
+}
+
+@Composable
+private fun IComponent.ExtraLessons(lessons: List<EventInstance>, onOpenDetail: (EventInstance) -> Unit) {
+    val currentStrings by strings
+    div(className = "divider my-2")
+    h3(className = "font-semibold") { +currentStrings.seriesExtraLessonsHeading }
+    p(className = "text-sm text-base-content/60 mb-2") { +currentStrings.seriesExtraLessonsHint }
+    div(className = "overflow-x-auto") {
+        table(className = "table table-sm w-full") {
+            tbody {
+                lessons.forEach { lesson ->
+                    tr {
+                        td(className = "font-medium whitespace-nowrap") { +lesson.startDateTime.date.humanReadable }
+                        td(className = "whitespace-nowrap") { +timeRangeLabel(lesson.startDateTime.time, lesson.endDateTime.time) }
+                        td(className = "whitespace-nowrap") { +"${lesson.occupiedSpots} / ${lesson.capacity}" }
+                        td {
+                            if (lesson.isCancelled) {
+                                div(className = "badge badge-error badge-sm") { +currentStrings.lessonCancelledBadge }
+                            } else {
+                                div(className = "badge badge-success badge-sm") { +currentStrings.lessonActiveBadge }
+                            }
+                        }
+                        td(className = "text-right") {
+                            button(className = "btn btn-ghost btn-xs") {
+                                title(currentStrings.detail)
+                                span(className = "icon-[heroicons--eye] size-4")
+                                onClick { onOpenDetail(lesson) }
                             }
                         }
                     }

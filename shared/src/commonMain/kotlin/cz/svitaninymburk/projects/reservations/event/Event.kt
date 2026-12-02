@@ -202,6 +202,14 @@ data class AddSeriesLessonRequest(
     val startDateTime: LocalDateTime,
     val endDateTime: LocalDateTime,
     val isDropIn: Boolean = false,
+    /**
+     * Lekce navíc, na kterou přihlášení na kurz nárok nemají: vznikne jako samostatná
+     * akce ze šablony kurzu (bez `seriesId`), rezervuje a platí se zvlášť. [isDropIn]
+     * se pak nepoužije — samostatná akce se rezervuje jednotlivě vždy.
+     */
+    val isOutsideCourse: Boolean = false,
+    /** Cena lekce mimo kurz; null = cena za lekci nastavená u kurzu. U lekce kurzu se nepoužije. */
+    val price: Double? = null,
 )
 
 @Serializable

@@ -6,6 +6,7 @@ import cz.svitaninymburk.projects.reservations.util.APP_TIMEZONE
 import arrow.core.Either
 import arrow.core.left
 import arrow.core.raise.context.ensureNotNull
+import arrow.core.raise.Raise
 import arrow.core.raise.either
 import arrow.core.raise.ensure
 import cz.svitaninymburk.projects.reservations.repository.event.EventInstanceRepository
@@ -20,6 +21,7 @@ import cz.svitaninymburk.projects.reservations.error.AdminError
 import cz.svitaninymburk.projects.reservations.admin.ReservationsPage
 import cz.svitaninymburk.projects.reservations.admin.EventsPage
 import cz.svitaninymburk.projects.reservations.admin.SchedulePage
+import cz.svitaninymburk.projects.reservations.admin.SeriesExtraLessons
 import cz.svitaninymburk.projects.reservations.admin.SeriesInstancesPage
 import cz.svitaninymburk.projects.reservations.admin.PaymentEventsPage
 import cz.svitaninymburk.projects.reservations.reservation.PaymentEvent
@@ -1147,6 +1149,7 @@ class AdminDashboardService(
         val series = ensureNotNull(eventSeriesRepository.get(request.seriesId)) {
             AdminError.SeriesNotFoundForAddLesson(request.seriesId)
         }
+        if (request.isOutsideCourse) return@either addExtraLesson(series, request)
         try {
             val instance = EventInstance(
                 id = Uuid.random(),
@@ -1182,6 +1185,77 @@ class AdminDashboardService(
         } catch (e: Exception) {
             e.printStackTrace()
             raise(AdminError.FailedToAddLesson("Nepodařilo se přidat lekci: ${e.message}"))
+        }
+    }
+
+    /**
+     * Lekce mimo kurz: samostatná akce ze šablony kurzu, bez `seriesId`. Přihlášení
+     * na kurz ji tak nemají v ceně, nedostanou o ní mail a při jejím zrušení ani kredit
+     * — týká se jen těch, kdo si ji rezervují zvlášť. Do počtu lekcí kurzu se nepočítá.
+     * Ke kurzu ji váže jen šablona ([getSeriesExtraLessons]); každý kurz má vlastní.
+     */
+    private suspend fun Raise<AdminError.AddLesson>.addExtraLesson(
+        series: EventSeries,
+        request: cz.svitaninymburk.projects.reservations.event.AddSeriesLessonRequest,
+    ): Uuid {
+        // Cena celého kurzu jako záložní cena by u kurzu bez ceny za lekci udělala
+        // z hodiny navíc lekci za tisíce — radši ji musí admin zadat.
+        val price = request.price ?: series.lessonPrice
+            ?: raise(AdminError.FailedToAddLesson("Zadejte cenu lekce mimo kurz."))
+        ensure(price >= 0.0) { AdminError.FailedToAddLesson("Cena lekce nemůže být záporná.") }
+        return try { createExtraLesson(series, request, price) } catch (e: Exception) {
+            e.printStackTrace()
+            raise(AdminError.FailedToAddLesson("Nepodařilo se přidat lekci: ${e.message}"))
+        }
+    }
+
+    private suspend fun createExtraLesson(
+        series: EventSeries,
+        request: cz.svitaninymburk.projects.reservations.event.AddSeriesLessonRequest,
+        price: Double,
+    ): Uuid {
+        val instance = EventInstance(
+            id = Uuid.random(),
+            definitionId = series.definitionId,
+            seriesId = null,
+            title = series.title,
+            description = series.description,
+            startDateTime = request.startDateTime,
+            endDateTime = request.endDateTime,
+            price = price,
+            capacity = series.capacity,
+            waitlistCapacity = series.waitlistCapacity,
+            allowedPaymentTypes = series.allowedPaymentTypes,
+            customFields = series.customFields,
+            ownerEmails = series.ownerEmails,
+            showAttendeeCount = series.showAttendeeCount,
+            allowMultipleSeats = series.allowMultipleSeats,
+            reservationDeadline = series.reservationDeadline,
+            reservationDeadlineMessage = series.reservationDeadlineMessage,
+            isPublished = series.isPublished,
+        )
+        eventInstanceRepository.create(instance)
+        audit.record(
+            type = AuditEventType.EVENT_CREATED,
+            subjectLabel = instance.title,
+            seriesId = series.id,
+            instanceId = instance.id,
+            detail = "Lekce mimo kurz ${instance.startDateTime}",
+        )
+        lecturerNotifier?.let { it.notifyNewAssignments(emptySet(), it.assignmentsOfInstance(instance.id)) }
+        return instance.id
+    }
+
+    override suspend fun getSeriesExtraLessons(seriesId: Uuid): Either<AdminError.GetInstances, SeriesExtraLessons> = either {
+        val series = eventSeriesRepository.get(seriesId) ?: raise(AdminError.GetInstances.Failed)
+        try {
+            val lessons = eventInstanceRepository.getAllByDefinitionIds(listOf(series.definitionId))
+                .filter { it.seriesId == null }
+                .sortedBy { it.startDateTime }
+            SeriesExtraLessons(lessons = lessons, lessonPrice = series.lessonPrice)
+        } catch (e: Exception) {
+            logger.error("Failed to load extra lessons of series=$seriesId", e)
+            raise(AdminError.GetInstances.Failed)
         }
     }
 

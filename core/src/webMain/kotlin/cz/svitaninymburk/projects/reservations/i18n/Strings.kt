@@ -515,6 +515,17 @@ interface AppStrings : ErrorStrings {
     val addLessonInheritedFieldsNote: String
     val addLessonInvalidDateTime: String
     val toastLessonAdded: String
+    val addLessonKindQuestion: String
+    val addLessonKindCourse: String
+    fun addLessonKindCourseHint(seats: Int): String
+    val addLessonKindOutside: String
+    val addLessonKindOutsideHint: String
+    val addLessonExtraPriceLabel: String
+    val addLessonExtraPriceMissing: String
+    val addLessonKindMissing: String
+    val toastExtraLessonAdded: String
+    val seriesExtraLessonsHeading: String
+    val seriesExtraLessonsHint: String
     val lessonOptOut: String
     val lessonOptOutConfirmTitle: String
     val lessonOptOutConfirmBody: (date: String) -> String

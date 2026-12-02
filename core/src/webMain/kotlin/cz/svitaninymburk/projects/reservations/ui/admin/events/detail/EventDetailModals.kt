@@ -7,8 +7,10 @@ import androidx.compose.runtime.remember
 import cz.svitaninymburk.projects.reservations.event.CustomFieldDefinition
 import cz.svitaninymburk.projects.reservations.event.EventInstance
 import cz.svitaninymburk.projects.reservations.i18n.strings
-import cz.svitaninymburk.projects.reservations.ui.admin.events.detail.usecase.AddLessonInput
+import cz.svitaninymburk.projects.reservations.ui.admin.events.detail.usecase.AddLessonSubmission
 import cz.svitaninymburk.projects.reservations.ui.admin.events.detail.usecase.CancellationRefundsDraft
+import cz.svitaninymburk.projects.reservations.ui.admin.events.detail.usecase.LessonKind
+import cz.svitaninymburk.projects.reservations.ui.util.AMOUNT_INPUT_LOCALE
 import cz.svitaninymburk.projects.reservations.ui.util.formatAmount
 import cz.svitaninymburk.projects.reservations.ui.util.ConfirmModal
 import cz.svitaninymburk.projects.reservations.util.humanReadable
@@ -16,6 +18,7 @@ import dev.kilua.core.IComponent
 import dev.kilua.form.InputType
 import dev.kilua.form.check.checkBox
 import dev.kilua.form.form
+import dev.kilua.form.number.numeric
 import dev.kilua.form.text.text
 import dev.kilua.html.*
 import kotlinx.datetime.LocalDateTime
@@ -202,14 +205,17 @@ private fun IComponent.CancellationRefundList(
 fun IComponent.AddLessonModal(
     lastLesson: EventInstance?,
     inheritedCustomFields: List<CustomFieldDefinition>,
+    /** Obsazená místa kurzu — kolik lidí lekci kurzu dostane v ceně. */
+    enrolledSeats: Int,
+    /** Cena za lekci nastavená u kurzu — předvyplní cenu lekce mimo kurz. */
+    courseLessonPrice: Double?,
     isSubmitting: Boolean,
-    onSubmit: (startDateTime: LocalDateTime, endDateTime: LocalDateTime, isDropIn: Boolean) -> Unit,
-    onInvalidInput: () -> Unit,
+    onSubmit: (AddLessonSubmission) -> Unit,
     onDismiss: () -> Unit,
 ) {
     val currentStrings by strings
 
-    val form = remember(lastLesson) { AddLessonFormModel(lastLesson) }
+    val form = remember(lastLesson, courseLessonPrice) { AddLessonFormModel(lastLesson, courseLessonPrice) }
 
     div(className = "modal modal-open") {
         div(className = "modal-box") {
@@ -229,9 +235,41 @@ fun IComponent.AddLessonModal(
                         text(value = form.endTime, type = InputType.Time, className = "input input-bordered w-full") { onInput { form.endTime = value ?: "" } }
                     }
                 }
-                label(className = "label cursor-pointer justify-start gap-2") {
-                    checkBox(value = form.isDropIn, className = "checkbox checkbox-sm") { onClick { form.isDropIn = this.value } }
-                    span(className = "label-text") { +currentStrings.addLessonDropInLabel }
+                div(className = "flex flex-col gap-2") {
+                    span(className = "label-text font-semibold") { +currentStrings.addLessonKindQuestion }
+                    LessonKindOption(
+                        selected = form.kind == LessonKind.COURSE,
+                        title = currentStrings.addLessonKindCourse,
+                        hint = currentStrings.addLessonKindCourseHint(enrolledSeats),
+                        onSelect = { form.kind = LessonKind.COURSE },
+                    )
+                    if (form.kind == LessonKind.COURSE) {
+                        label(className = "label cursor-pointer justify-start gap-2 pl-4") {
+                            checkBox(value = form.isDropIn, className = "checkbox checkbox-sm") { onClick { form.isDropIn = this.value } }
+                            span(className = "label-text") { +currentStrings.addLessonDropInLabel }
+                        }
+                    }
+                    LessonKindOption(
+                        selected = form.kind == LessonKind.OUTSIDE_COURSE,
+                        title = currentStrings.addLessonKindOutside,
+                        hint = currentStrings.addLessonKindOutsideHint,
+                        onSelect = { form.kind = LessonKind.OUTSIDE_COURSE },
+                    )
+                    if (form.kind == LessonKind.OUTSIDE_COURSE) {
+                        div(className = "form-control w-full pl-4") {
+                            label(className = "label") { span(className = "label-text") { +currentStrings.addLessonExtraPriceLabel } }
+                            div(className = "relative flex items-center") {
+                                numeric(
+                                    value = form.extraPrice, min = 0, decimals = 0, locale = AMOUNT_INPUT_LOCALE,
+                                    className = "input input-bordered w-full pr-12",
+                                ) {
+                                    onInput { form.extraPrice = value }
+                                    onChange { form.extraPrice = value }
+                                }
+                                span(className = "absolute right-4 text-base-content/50 font-medium") { +currentStrings.currency }
+                            }
+                        }
+                    }
                 }
                 if (inheritedCustomFields.isNotEmpty()) {
                     div(className = "alert alert-info text-sm flex flex-col items-start gap-1") {
@@ -248,18 +286,33 @@ fun IComponent.AddLessonModal(
                 button(className = "btn") { disabled(isSubmitting); onClick { onDismiss() }; +currentStrings.cancel }
                 button(className = "btn btn-primary") {
                     disabled(isSubmitting)
-                    onClick {
-                        when (val input = form.parsed()) {
-                            is AddLessonInput.Invalid -> onInvalidInput()
-                            is AddLessonInput.Valid -> onSubmit(input.startDateTime, input.endDateTime, form.isDropIn)
-                        }
-                    }
+                    onClick { onSubmit(form.submission()) }
                     if (isSubmitting) span(className = "loading loading-spinner loading-sm")
-                    +currentStrings.saveChanges
+                    +currentStrings.addLessonButton
                 }
             }
         }
         ModalBackdrop(enabled = !isSubmitting, onDismiss = onDismiss)
+    }
+}
+
+
+/** Volba „pro koho je lekce“ — velká klikací karta, ať se na mobilu nedá minout. */
+@Composable
+private fun IComponent.LessonKindOption(selected: Boolean, title: String, hint: String, onSelect: () -> Unit) {
+    div(
+        className = if (selected) "rounded-box border-2 border-primary bg-primary/10 p-3 cursor-pointer"
+        else "rounded-box border-2 border-base-300 p-3 cursor-pointer hover:border-base-content/30"
+    ) {
+        attribute("role", "radio")
+        attribute("aria-checked", selected.toString())
+        onClick { onSelect() }
+        div(className = "flex items-center gap-2 font-medium") {
+            if (selected) span(className = "icon-[heroicons--check-circle-solid] size-5 text-primary")
+            else span(className = "size-5 rounded-full border-2 border-base-content/30")
+            +title
+        }
+        p(className = "text-sm text-base-content/70 mt-1") { +hint }
     }
 }
 

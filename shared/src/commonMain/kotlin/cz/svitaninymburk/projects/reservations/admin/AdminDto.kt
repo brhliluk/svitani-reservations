@@ -153,3 +153,14 @@ data class SeriesInstancesPage(
     val pageSize: Int,
     val totalCount: Long,
 )
+
+/**
+ * Lekce mimo kurz: samostatné akce ze šablony kurzu. Přihlášení na kurz je v ceně
+ * nemají. [lessonPrice] je cena za lekci nastavená u kurzu — dialog jí předvyplní
+ * cenu nové lekce mimo kurz; null = kurz ji nemá a admin ji musí zadat.
+ */
+@Serializable
+data class SeriesExtraLessons(
+    val lessons: List<EventInstance>,
+    val lessonPrice: Double?,
+)

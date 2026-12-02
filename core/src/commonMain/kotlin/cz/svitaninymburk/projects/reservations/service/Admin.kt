@@ -16,6 +16,7 @@ import cz.svitaninymburk.projects.reservations.admin.PaymentEventsPage
 import cz.svitaninymburk.projects.reservations.admin.ReservationsPage
 import cz.svitaninymburk.projects.reservations.admin.EventsPage
 import cz.svitaninymburk.projects.reservations.admin.SchedulePage
+import cz.svitaninymburk.projects.reservations.admin.SeriesExtraLessons
 import cz.svitaninymburk.projects.reservations.admin.SeriesInstancesPage
 import cz.svitaninymburk.projects.reservations.event.AddSeriesLessonRequest
 import cz.svitaninymburk.projects.reservations.event.CreateEventAndInstancesRequest
@@ -67,6 +68,8 @@ interface AdminServiceInterface {
     suspend fun cancelEventInstance(id: Uuid, refund: Boolean = true, noRefundFor: Set<Uuid> = emptySet()): Either<AdminError.CancelEvent, Unit>
     suspend fun cancelEventSeries(id: Uuid, refund: Boolean = true): Either<AdminError.CancelSeries, Unit>
     suspend fun getSeriesInstances(seriesId: Uuid, page: Int = 0, pageSize: Int = 10): Either<AdminError.GetInstances, SeriesInstancesPage>
+    /** Lekce mimo kurz — viz [AddSeriesLessonRequest.isOutsideCourse]. */
+    suspend fun getSeriesExtraLessons(seriesId: Uuid): Either<AdminError.GetInstances, SeriesExtraLessons>
     /** Kredit se vrací všem kromě [noRefundFor] (viz [getCancellationRefunds]). */
     suspend fun cancelSeriesLesson(instanceId: Uuid, noRefundFor: Set<Uuid> = emptySet()): Either<AdminError.CancelLesson, Unit>
 

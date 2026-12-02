@@ -838,6 +838,103 @@ class AdminEditDeleteSpec {
     }
 
     @Test
+    fun `addSeriesLesson outside the course creates a standalone event from the course template`() = runBlocking {
+        val defRepo = InMemoryEventDefinitionRepository()
+        val seriesRepo = InMemoryEventSeriesRepository()
+        val instanceRepo = InMemoryEventInstanceRepository()
+        val def = makeDefinition()
+        defRepo.create(def)
+        val series = makeSeries(def.id).copy(lessonPrice = 170.0, isPublished = true)
+        seriesRepo.create(series)
+        val courseLesson = makeInstance(def.id).copy(seriesId = series.id)
+        instanceRepo.create(courseLesson)
+        val service = makeService(defRepo = defRepo, seriesRepo = seriesRepo, instanceRepo = instanceRepo)
+        service.addSeriesLesson(AddSeriesLessonRequest(series.id, courseLesson.startDateTime, courseLesson.endDateTime))
+        val countBefore = seriesRepo.get(series.id)?.lessonCount
+
+        val result = service.addSeriesLesson(
+            AddSeriesLessonRequest(
+                seriesId = series.id,
+                startDateTime = LocalDateTime(2026, 12, 16, 9, 0),
+                endDateTime = LocalDateTime(2026, 12, 16, 10, 0),
+                isDropIn = false,
+                isOutsideCourse = true,
+            )
+        )
+
+        val extraId = result.getOrNull()
+        assertNotNull(extraId)
+        val extra = instanceRepo.get(extraId)
+        assertNotNull(extra)
+        assertEquals(null, extra.seriesId, "lekce mimo kurz nesmí patřit kurzu, jinak ji předplatitelé mají v ceně")
+        assertEquals(series.definitionId, extra.definitionId)
+        assertEquals(series.title, extra.title)
+        assertEquals(170.0, extra.price)
+        assertEquals(true, extra.isPublished)
+        assertEquals(countBefore, seriesRepo.get(series.id)?.lessonCount, "do počtu lekcí kurzu se nepočítá")
+        assertTrue(instanceRepo.findBySeries(series.id).none { it.id == extraId })
+    }
+
+    @Test
+    fun `getSeriesExtraLessons lists only standalone events of the course template`() = runBlocking {
+        val defRepo = InMemoryEventDefinitionRepository()
+        val seriesRepo = InMemoryEventSeriesRepository()
+        val instanceRepo = InMemoryEventInstanceRepository()
+        val def = makeDefinition()
+        val otherDef = makeDefinition()
+        defRepo.create(def)
+        defRepo.create(otherDef)
+        val series = makeSeries(def.id).copy(lessonPrice = 170.0)
+        seriesRepo.create(series)
+        instanceRepo.create(makeInstance(def.id).copy(seriesId = series.id))
+        instanceRepo.create(makeInstance(otherDef.id))
+        val later = makeInstance(def.id).copy(
+            startDateTime = LocalDateTime(2026, 12, 23, 9, 0),
+            endDateTime = LocalDateTime(2026, 12, 23, 10, 0),
+        )
+        val earlier = makeInstance(def.id).copy(
+            startDateTime = LocalDateTime(2026, 12, 16, 9, 0),
+            endDateTime = LocalDateTime(2026, 12, 16, 10, 0),
+        )
+        instanceRepo.create(later)
+        instanceRepo.create(earlier)
+        val service = makeService(defRepo = defRepo, seriesRepo = seriesRepo, instanceRepo = instanceRepo)
+
+        val extras = service.getSeriesExtraLessons(series.id).getOrNull()
+
+        assertNotNull(extras)
+        assertEquals(listOf(earlier.id, later.id), extras.lessons.map { it.id })
+        assertEquals(170.0, extras.lessonPrice)
+    }
+
+    @Test
+    fun `addSeriesLesson outside a course without lesson price needs an explicit price`() = runBlocking {
+        val defRepo = InMemoryEventDefinitionRepository()
+        val seriesRepo = InMemoryEventSeriesRepository()
+        val instanceRepo = InMemoryEventInstanceRepository()
+        val def = makeDefinition()
+        defRepo.create(def)
+        val series = makeSeries(def.id).copy(price = 6500.0, lessonPrice = null)
+        seriesRepo.create(series)
+        val service = makeService(defRepo = defRepo, seriesRepo = seriesRepo, instanceRepo = instanceRepo)
+        fun request(price: Double?) = AddSeriesLessonRequest(
+            seriesId = series.id,
+            startDateTime = LocalDateTime(2026, 12, 16, 9, 0),
+            endDateTime = LocalDateTime(2026, 12, 16, 10, 0),
+            isOutsideCourse = true,
+            price = price,
+        )
+
+        val withoutPrice = service.addSeriesLesson(request(null))
+        val withPrice = service.addSeriesLesson(request(300.0)).getOrNull()
+
+        assertTrue(withoutPrice.isLeft(), "cena celého kurzu se jako cena lekce nesmí použít")
+        assertNotNull(withPrice)
+        assertEquals(300.0, instanceRepo.get(withPrice)?.price)
+        assertEquals(1, instanceRepo.getAllByDefinitionIds(listOf(def.id)).size)
+    }
+
+    @Test
     fun `updateEventDefinition propagation keeps the lesson price of series lessons`() = runBlocking {
         val defRepo = InMemoryEventDefinitionRepository()
         val seriesRepo = InMemoryEventSeriesRepository()

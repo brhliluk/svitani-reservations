@@ -94,9 +94,18 @@ class EventLifecycleUseCase(private val admin: AdminServiceInterface) {
 class SeriesLessonsUseCase(private val admin: AdminServiceInterface) {
     suspend fun instances(seriesId: Uuid) = admin.getSeriesInstances(seriesId, page = 0, pageSize = 200)
 
-    suspend fun add(seriesId: Uuid, start: LocalDateTime, end: LocalDateTime, dropIn: Boolean) =
+    suspend fun extraLessons(seriesId: Uuid) = admin.getSeriesExtraLessons(seriesId)
+
+    suspend fun add(seriesId: Uuid, lesson: AddLessonSubmission.Ready) =
         admin.addSeriesLesson(
-            AddSeriesLessonRequest(seriesId = seriesId, startDateTime = start, endDateTime = end, isDropIn = dropIn)
+            AddSeriesLessonRequest(
+                seriesId = seriesId,
+                startDateTime = lesson.startDateTime,
+                endDateTime = lesson.endDateTime,
+                isDropIn = lesson.isDropIn,
+                isOutsideCourse = lesson.kind == LessonKind.OUTSIDE_COURSE,
+                price = lesson.price,
+            )
         )
 
     suspend fun cancel(lessonId: Uuid, noRefundFor: Set<Uuid>) = admin.cancelSeriesLesson(lessonId, noRefundFor)

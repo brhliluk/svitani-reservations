@@ -8,6 +8,7 @@ import app.softwork.routingcompose.Router
 import cz.svitaninymburk.projects.reservations.RpcSerializersModules
 import cz.svitaninymburk.projects.reservations.admin.AdminEventDetailData
 import cz.svitaninymburk.projects.reservations.admin.AdminParticipantRow
+import cz.svitaninymburk.projects.reservations.admin.SeriesExtraLessons
 import cz.svitaninymburk.projects.reservations.admin.AuditLogPage
 import cz.svitaninymburk.projects.reservations.audit.AuditCategory
 import cz.svitaninymburk.projects.reservations.audit.AuditEvent
@@ -18,7 +19,9 @@ import cz.svitaninymburk.projects.reservations.reservation.ReservationTarget
 import cz.svitaninymburk.projects.reservations.service.AdminServiceInterface
 import cz.svitaninymburk.projects.reservations.service.EventServiceInterface
 import cz.svitaninymburk.projects.reservations.service.ReservationServiceInterface
+import cz.svitaninymburk.projects.reservations.ui.admin.events.detail.usecase.AddLessonSubmission
 import cz.svitaninymburk.projects.reservations.ui.admin.events.detail.usecase.AdminReservationUseCase
+import cz.svitaninymburk.projects.reservations.ui.admin.events.detail.usecase.LessonKind
 import cz.svitaninymburk.projects.reservations.ui.admin.events.detail.usecase.CancellationRefundsDraft
 import cz.svitaninymburk.projects.reservations.ui.admin.events.detail.usecase.EventAuditLogQueries
 import cz.svitaninymburk.projects.reservations.ui.admin.events.detail.usecase.EventDetailQueries
@@ -38,7 +41,6 @@ import dev.kilua.rpc.getService
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlinx.datetime.LocalDateTime
 import kotlin.uuid.Uuid
 
 sealed interface AdminEventDetailUiState {
@@ -61,6 +63,8 @@ class AdminEventDetailModel(
 
     var uiState: AdminEventDetailUiState by mutableStateOf(AdminEventDetailUiState.Loading); private set
     var lessonsState: List<EventInstance>? by mutableStateOf(null); private set
+    /** Lekce mimo kurz (samostatné akce ze šablony kurzu). Chyba načtení = nic nezobrazit. */
+    var extraLessonsState: SeriesExtraLessons? by mutableStateOf(null); private set
 
     // cancel / delete
     var showDeleteConfirm by mutableStateOf(false); private set
@@ -135,6 +139,9 @@ class AdminEventDetailModel(
         }
         if (isSeries) scope.launch {
             lessons.instances(parsed).onRight { lessonsState = it.items }.onLeft { lessonsState = emptyList() }
+        }
+        if (isSeries) scope.launch {
+            lessons.extraLessons(parsed).onRight { extraLessonsState = it }
         }
     }
 
@@ -250,11 +257,27 @@ class AdminEventDetailModel(
         },
     )
 
-    fun addLesson(start: LocalDateTime, end: LocalDateTime, dropIn: Boolean) = run(
+    fun submitAddLesson(submission: AddLessonSubmission) {
+        when (submission) {
+            is AddLessonSubmission.Ready -> addLesson(submission)
+            AddLessonSubmission.InvalidDateTime -> showToast(currentStrings.addLessonInvalidDateTime, ToastType.Error)
+            AddLessonSubmission.KindMissing -> showToast(currentStrings.addLessonKindMissing, ToastType.Error)
+            AddLessonSubmission.PriceMissing -> showToast(currentStrings.addLessonExtraPriceMissing, ToastType.Error)
+        }
+    }
+
+    private fun addLesson(lesson: AddLessonSubmission.Ready) = run(
         loading = { isAddingLesson = it },
         errorMessage = { it.localizedMessage(currentStrings) },
-        block = { lessons.add(uuid, start, end, dropIn) },
-        onSuccess = { showAddLesson = false; showToast(currentStrings.toastLessonAdded); refresh() },
+        block = { lessons.add(uuid, lesson) },
+        onSuccess = {
+            showAddLesson = false
+            showToast(
+                if (lesson.kind == LessonKind.OUTSIDE_COURSE) currentStrings.toastExtraLessonAdded
+                else currentStrings.toastLessonAdded
+            )
+            refresh()
+        },
     )
 
     fun cancelLesson(lesson: EventInstance) = run(
@@ -307,7 +330,6 @@ class AdminEventDetailModel(
 
     fun dismissReservation() { reservationTarget = null; isWaitlistSignup = false }
 
-    fun invalidAddLessonInput() = showToast(currentStrings.addLessonInvalidDateTime, ToastType.Error)
 
     fun confirmPayment(row: AdminParticipantRow) {
         pendingAction = PendingAction(AdminActionType.CONFIRM_PAYMENT, row.reservationId, row.contactName)

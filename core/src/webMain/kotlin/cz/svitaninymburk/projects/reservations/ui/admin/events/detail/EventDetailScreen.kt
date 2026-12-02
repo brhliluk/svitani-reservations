@@ -52,6 +52,7 @@ fun IComponent.AdminEventDetailScreen(eventId: String, isSeries: Boolean) {
                 if (isSeries) {
                     SeriesLessonsCard(
                         lessons = model.lessonsState,
+                        extraLessons = model.extraLessonsState?.lessons.orEmpty(),
                         togglingDropInId = model.togglingDropInId,
                         onAddLesson = { model.showAddLesson = true },
                         onToggleDropIn = { model.toggleDropIn(it) },
@@ -170,9 +171,10 @@ fun IComponent.AdminEventDetailScreen(eventId: String, isSeries: Boolean) {
         AddLessonModal(
             lastLesson = model.lessonsState?.maxByOrNull { it.startDateTime },
             inheritedCustomFields = (model.uiState as? AdminEventDetailUiState.Success)?.data?.customFields ?: emptyList(),
+            enrolledSeats = (model.uiState as? AdminEventDetailUiState.Success)?.data?.occupiedSpots ?: 0,
+            courseLessonPrice = model.extraLessonsState?.lessonPrice,
             isSubmitting = model.isAddingLesson,
-            onSubmit = { start, end, dropIn -> model.addLesson(start, end, dropIn) },
-            onInvalidInput = { model.invalidAddLessonInput() },
+            onSubmit = { model.submitAddLesson(it) },
             onDismiss = { model.showAddLesson = false },
         )
     }
