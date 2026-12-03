@@ -3,6 +3,7 @@ package cz.svitaninymburk.projects.reservations.ui.reservation.detail
 import cz.svitaninymburk.projects.reservations.event.EventInstance
 import cz.svitaninymburk.projects.reservations.i18n.cs.CsStrings
 import cz.svitaninymburk.projects.reservations.reservation.PaymentType
+import cz.svitaninymburk.projects.reservations.reservation.ProviderConfirmation
 import cz.svitaninymburk.projects.reservations.reservation.Reference
 import cz.svitaninymburk.projects.reservations.reservation.Reservation
 import cz.svitaninymburk.projects.reservations.reservation.ReservationTarget
@@ -136,5 +137,37 @@ class FreeReservationDetailSpec {
             CsStrings.reservationPaidMessage,
             settledPaymentMessage(reservation(200.0, Reservation.Status.CONFIRMED, PaymentType.BANK_TRANSFER), CsStrings),
         )
+    }
+
+    @Test
+    fun awaitingProviderConfirmationHidesPaymentUntilConfirmed() {
+        val awaiting = reservation(400.0, Reservation.Status.PENDING_PAYMENT, PaymentType.BANK_TRANSFER)
+            .copy(providerConfirmation = ProviderConfirmation(ProviderConfirmation.State.PENDING))
+
+        val uiState = getReservationUiState(awaiting, target, CsStrings)
+
+        assertEquals(CsStrings.reservationAwaitingProviderTitle, uiState.title)
+        assertFalse(uiState.showPaymentInfo, "Dokud chůva nepotvrdí, rodič nemá platit")
+        assertFalse(uiState.showOnSiteInfo)
+        assertEquals(CsStrings.reservationAwaitingProviderMessage, settledPaymentMessage(awaiting, CsStrings))
+    }
+
+    @Test
+    fun declinedByBabysitterStillLooksAwaitingToTheParent() {
+        val declined = reservation(400.0, Reservation.Status.PENDING_PAYMENT, PaymentType.BANK_TRANSFER)
+            .copy(providerConfirmation = ProviderConfirmation(ProviderConfirmation.State.DECLINED, resolvedBy = "chuva@test.cz"))
+
+        val uiState = getReservationUiState(declined, target, CsStrings)
+
+        assertEquals(CsStrings.reservationAwaitingProviderTitle, uiState.title)
+        assertFalse(uiState.showPaymentInfo)
+    }
+
+    @Test
+    fun confirmedByBabysitterShowsPaymentAsUsual() {
+        val confirmed = reservation(400.0, Reservation.Status.PENDING_PAYMENT, PaymentType.BANK_TRANSFER)
+            .copy(providerConfirmation = ProviderConfirmation(ProviderConfirmation.State.CONFIRMED, resolvedBy = "chuva@test.cz"))
+
+        assertTrue(getReservationUiState(confirmed, target, CsStrings).showPaymentInfo)
     }
 }

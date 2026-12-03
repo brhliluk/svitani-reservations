@@ -6,7 +6,10 @@ import app.softwork.routingcompose.Router
 import cz.svitaninymburk.projects.reservations.i18n.strings
 import cz.svitaninymburk.projects.reservations.slot.SlotReservationRow
 import cz.svitaninymburk.projects.reservations.slot.SlotService
+import cz.svitaninymburk.projects.reservations.slot.ui.admin.usecase.ConfirmationBadge
 import cz.svitaninymburk.projects.reservations.slot.ui.admin.usecase.adminReservationLink
+import cz.svitaninymburk.projects.reservations.slot.ui.admin.usecase.canConfirmForBabysitter
+import cz.svitaninymburk.projects.reservations.slot.ui.admin.usecase.confirmationBadgeOf
 import cz.svitaninymburk.projects.reservations.slot.ui.admin.usecase.dayChildrenTotal
 import cz.svitaninymburk.projects.reservations.slot.ui.admin.usecase.occupiedSeats
 import cz.svitaninymburk.projects.reservations.slot.ui.admin.usecase.reservationTimeLabel
@@ -113,7 +116,7 @@ internal fun IComponent.DayTab(model: SlotDayModel, service: SlotService) {
                 } else {
                     div(className = "flex flex-col gap-2") {
                         overview.reservations.forEach { row ->
-                            ReservationRow(row, service)
+                            ReservationRow(row, service, model)
                         }
                     }
                 }
@@ -124,8 +127,9 @@ internal fun IComponent.DayTab(model: SlotDayModel, service: SlotService) {
 
 /** „9:00–11:30 · Nováková · 2 děti · zaplaceno“; proklik do admin přehledu rezervací. */
 @Composable
-private fun IComponent.ReservationRow(row: SlotReservationRow, service: SlotService) {
+private fun IComponent.ReservationRow(row: SlotReservationRow, service: SlotService, model: SlotDayModel) {
     val router = Router.current
+    val s = slotAdminStrings
     div(className = "$ADMIN_CARD p-4 flex flex-col gap-2 break-inside-avoid") {
         div(className = "flex flex-wrap items-center gap-x-3 gap-y-1") {
             span(className = "font-bold tabular-nums") { +reservationTimeLabel(row) }
@@ -135,8 +139,42 @@ private fun IComponent.ReservationRow(row: SlotReservationRow, service: SlotServ
             }
             span(className = "text-base-content/70") { +slotStrings.children(row.seatCount) }
             StatusBadge(reservationStatusBadge(row.status, row.paymentType, row.totalPrice))
+            ConfirmationBadgeView(row)
             row.contactPhone?.let { span(className = "text-sm text-base-content/60 ml-auto") { +it } }
         }
         CustomFieldsDisplay(service.customFields, row.customValues)
+        if (canConfirmForBabysitter(row)) {
+            button(className = "btn btn-sm btn-outline btn-primary self-start gap-2 print:hidden") {
+                disabled(model.confirmingId != null)
+                onClick { model.confirmForBabysitter(row) }
+                if (model.confirmingId == row.id) span(className = "loading loading-spinner loading-xs")
+                else span(className = "icon-[heroicons--check] size-4")
+                +s.confirmForBabysitter
+            }
+        }
+    }
+}
+
+/** Jak je na tom potvrzení chůvou; nic, když se nevyžaduje. */
+@Composable
+private fun IComponent.ConfirmationBadgeView(row: SlotReservationRow) {
+    val s = slotAdminStrings
+    when (confirmationBadgeOf(row)) {
+        null -> Unit
+        ConfirmationBadge.AWAITING -> span(className = "badge badge-warning gap-1") {
+            span(className = "icon-[heroicons--clock] size-3.5")
+            +s.awaitingConfirmationBadge
+        }
+        ConfirmationBadge.DECLINED -> span(className = "badge badge-error gap-1") {
+            span(className = "icon-[heroicons--x-mark] size-3.5")
+            +s.declinedBadge
+        }
+        ConfirmationBadge.CONFIRMED -> {
+            val confirmation = row.providerConfirmation ?: return
+            span(className = "badge badge-success badge-outline gap-1") {
+                span(className = "icon-[heroicons--check] size-3.5")
+                +s.confirmedByBadge(confirmation.resolvedBy.orEmpty(), confirmation.resolvedByAdmin)
+            }
+        }
     }
 }

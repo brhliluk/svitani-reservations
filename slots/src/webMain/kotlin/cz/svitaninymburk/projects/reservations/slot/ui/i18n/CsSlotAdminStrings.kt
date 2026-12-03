@@ -112,8 +112,24 @@ object CsSlotAdminStrings : SlotAdminStrings {
         SlotServiceProblem.HORIZON_INVALID -> "Rezervovat musí jít aspoň den dopředu."
         SlotServiceProblem.DEADLINE_NEGATIVE -> "Uzávěrka nesmí být záporná."
         SlotServiceProblem.NO_PAYMENT_TYPE -> "Vyberte aspoň jeden způsob platby."
-        SlotServiceProblem.OWNER_EMAIL_INVALID -> "Zkontrolujte e-maily lektorů."
+        SlotServiceProblem.OWNER_EMAIL_INVALID -> "Zkontrolujte e-maily chův."
+        SlotServiceProblem.NOTIFY_EMAIL_INVALID -> "Zkontrolujte e-maily pro oznámení."
         SlotServiceProblem.TIME_MULTIPLIER_FIELD -> "Časové pole nesmí násobit cenu, hlídání ji násobí samo."
     }
     override val serviceNotFound = "Služba nenalezena."
+    override val babysittersLabel = "Chůvy"
+    override val babysittersHint =
+        "Každá rezervace čeká na potvrzení: chůvy dostanou e-mail s odkazem a rodič s hlídáním počítá, až některá potvrdí. Bez chůvy platí rezervace hned."
+    override val notifyEmailsLabel = "Oznámení o potvrzení posílat na"
+    override val notifyEmailsHint = "Sem přijde e-mail, když chůva hlídání potvrdí nebo dá „Nemůžu“."
+
+    override val awaitingConfirmationBadge = "Čeká na potvrzení chůvy"
+    override val declinedBadge = "Chůva nemůže"
+    override fun confirmedByBadge(who: String, byAdmin: Boolean) =
+        if (byAdmin) "Potvrzeno v administraci" else "Potvrzeno ($who)"
+    override val confirmForBabysitter = "Potvrdit za chůvu"
+    override val confirmedForBabysitter = "Potvrzeno. Rodiči odešlo potvrzení s platebními údaji."
+    override val reservationNotFound = "Rezervace nenalezena."
+    override val reservationNotAwaitingConfirmation = "Rezervace už potvrzená je."
+    override val reservationCancelled = "Rezervace je zrušená."
 }

@@ -60,6 +60,7 @@ object CsErrorStrings : ErrorStrings {
     override val errorReservationNotClaimable = "Tuhle rezervaci už k účtu přidat nejde."
     override val errorNothingToClaim = "Na váš e-mail nemáme žádnou rezervaci, kterou by šlo přidat."
     override val errorClaimLinkInvalid = "Tenhle odkaz už neplatí. Zkuste si poslat nový."
+    override val errorConfirmationLinkInvalid = "Tenhle odkaz neznáme. Zkontrolujte, že jste ho z e-mailu zkopírovali celý, případně se ozvěte do centra."
     override val errorClaimLinkExpired = "Platnost odkazu vypršela. Pošlete si nový."
     override val errorLecturerNotLoggedIn = "Pro zobrazení lekcí se přihlaste."
     override val errorLecturerEventNotFound = "Tahle lekce neexistuje, nebo k ní nemáte přístup."

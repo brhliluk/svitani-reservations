@@ -1,5 +1,7 @@
 package cz.svitaninymburk.projects.reservations.i18n
 
+import cz.svitaninymburk.projects.reservations.reservation.PaymentState
+import cz.svitaninymburk.projects.reservations.reservation.ProviderConfirmation
 import cz.svitaninymburk.projects.reservations.audit.AuditEventType
 import androidx.compose.runtime.mutableStateOf
 import cz.svitaninymburk.projects.reservations.i18n.cs.CsStrings
@@ -124,6 +126,31 @@ interface AppStrings : ErrorStrings {
     val reservationPaidMessage: String
     val reservationFreeMessage: String
     val reservationWaitlistedMessage: String
+
+    // Rezervace čeká na potvrzení poskytovatelem (hlídání)
+    val reservationAwaitingProviderTitle: String
+    val reservationAwaitingProviderSubtitle: String
+    val reservationAwaitingProviderMessage: String
+    val awaitingProviderStatus: String
+
+    // Stránka chůvy z odkazu v mailu
+    val providerConfirmTitle: String
+    val providerConfirmLoading: String
+    val providerConfirmParent: String
+    fun providerConfirmSeats(count: Int): String
+    fun providerConfirmPayment(state: PaymentState, amount: String, confirmation: ProviderConfirmation.State): String
+    val providerConfirmQuestion: String
+    val providerConfirmAccept: String
+    val providerConfirmDecline: String
+    val providerConfirmDeclineQuestion: String
+    val providerConfirmDeclineYes: String
+    val providerConfirmBack: String
+    val providerConfirmAcceptedByYou: String
+    val providerConfirmDeclinedByYou: String
+    val providerConfirmAcceptedByAdmin: String
+    fun providerConfirmAcceptedByOther(email: String): String
+    fun providerConfirmDeclinedByOther(email: String): String
+    val providerConfirmCancelled: String
     val copied: String
 
     // Reservation Statuses

@@ -15,13 +15,17 @@ import web.html.HTMLSelectElement
 @Composable
 fun IComponent.OwnerEmailsField(
     emails: List<String>,
+    /** Jiný nadpis (stejné pole slouží i pro jiné seznamy adres); null = lektoři. */
+    label: String? = null,
+    hint: String? = null,
     onChange: (List<String>) -> Unit,
 ) {
     val currentStrings by strings
     div(className = "form-control w-full md:col-span-2") {
         label(className = "label") {
-            span(className = "label-text font-medium") { +currentStrings.ownerEmailsLabel }
+            span(className = "label-text font-medium") { +(label ?: currentStrings.ownerEmailsLabel) }
         }
+        if (hint != null) div(className = "text-xs text-base-content/60 mb-2 leading-snug") { +hint }
         div(className = "flex flex-col gap-2") {
             emails.forEachIndexed { index, email ->
                 div(className = "flex gap-2 items-center") {

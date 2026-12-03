@@ -97,7 +97,7 @@ class AdminSlotServiceModel(
     var refundOnDelete by mutableStateOf(true)
     var isDeleting by mutableStateOf(false); private set
 
-    val day = SlotDayModel(scope, serviceId, queries)
+    val day = SlotDayModel(scope, serviceId, queries, mutations)
     val schedule = SlotScheduleModel(scope, serviceId, queries, mutations, onSaved = { reload() })
     val settings = SlotSettingsModel(scope, mutations, existingId = serviceId, onSaved = { reload() })
     val history = SlotHistoryModel(scope, serviceId, queries, resend)
@@ -244,10 +244,29 @@ class SlotDayModel(
     scope: CoroutineScope,
     private val serviceId: Uuid,
     private val queries: SlotAdminQueries,
+    private val mutations: SlotAdminMutations? = null,
 ) : ScreenModel(scope) {
     var date: LocalDate by mutableStateOf(browserToday()); private set
     var state: LoadState<SlotDayOverview> by mutableStateOf(LoadState.Loading); private set
+    /** Rezervace, kterou admin právě potvrzuje za chůvu. */
+    var confirmingId: Uuid? by mutableStateOf(null); private set
     private var job: Job? = null
+
+    /** Potvrdí rezervaci za chůvu a přenačte den, ať štítek ukáže nový stav. */
+    fun confirmForBabysitter(row: SlotReservationRow) {
+        val mutations = mutations ?: return
+        if (confirmingId != null) return
+        confirmingId = row.id
+        run(
+            loading = { if (!it) confirmingId = null },
+            errorMessage = { slotAdminStrings.error(it) },
+            block = { mutations.confirmReservation(row.id) },
+            onSuccess = {
+                showToast(slotAdminStrings.confirmedForBabysitter)
+                load()
+            },
+        )
+    }
 
     fun load() {
         job?.cancel()
@@ -357,9 +376,11 @@ class SlotSettingsModel(
     private val existingId: Uuid?,
     private val onSaved: () -> Unit = {},
     private val onCreated: (Uuid) -> Unit = {},
+    /** E-mail admina, který službu zakládá — výchozí adresa pro oznámení o potvrzení. */
+    creatorEmail: String? = null,
 ) : ScreenModel(scope) {
     var form by mutableStateOf(
-        if (existingId == null) newServiceForm(slotAdminStrings.defaultChildrenField, slotAdminStrings.defaultNoteField)
+        if (existingId == null) newServiceForm(slotAdminStrings.defaultChildrenField, slotAdminStrings.defaultNoteField, creatorEmail)
         else SlotServiceForm()
     )
     var problems: List<SlotServiceProblem> by mutableStateOf(emptyList()); private set
@@ -421,5 +442,5 @@ class SlotSettingsModel(
     }
 }
 
-fun buildNewSlotServiceModel(scope: CoroutineScope, onCreated: (Uuid) -> Unit) =
-    SlotSettingsModel(scope, SlotAdminMutations(slotAdminService()), existingId = null, onCreated = onCreated)
+fun buildNewSlotServiceModel(scope: CoroutineScope, creatorEmail: String?, onCreated: (Uuid) -> Unit) =
+    SlotSettingsModel(scope, SlotAdminMutations(slotAdminService()), existingId = null, onCreated = onCreated, creatorEmail = creatorEmail)

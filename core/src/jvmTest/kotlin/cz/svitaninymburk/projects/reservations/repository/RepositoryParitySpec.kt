@@ -16,6 +16,7 @@ import cz.svitaninymburk.projects.reservations.repository.reservation.Reservatio
 import cz.svitaninymburk.projects.reservations.repository.reservation.ReservationsTable
 import cz.svitaninymburk.projects.reservations.repository.user.UsersTable
 import cz.svitaninymburk.projects.reservations.reservation.PaymentType
+import cz.svitaninymburk.projects.reservations.reservation.ProviderConfirmation
 import cz.svitaninymburk.projects.reservations.reservation.Reference
 import cz.svitaninymburk.projects.reservations.reservation.Reservation
 import cz.svitaninymburk.projects.reservations.reservation.ReservationKind
@@ -28,6 +29,9 @@ import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlin.time.Instant
 import kotlin.time.Duration.Companion.hours
@@ -72,6 +76,58 @@ class RepositoryParitySpec {
         customValues = emptyMap(),
         paymentType = PaymentType.ON_SITE,
     )
+
+    @Test
+    fun `provider confirmation survives a stale save and resolves only once`() = runBlocking {
+        for (repo in reservationRepos()) {
+            val name = repo::class.simpleName
+            val pending = reservation(Uuid.random()).copy(
+                providerConfirmation = ProviderConfirmation(ProviderConfirmation.State.PENDING),
+            )
+            repo.save(pending)
+            assertEquals(ProviderConfirmation.State.PENDING, repo.findById(pending.id)?.providerConfirmation?.state, name)
+
+            val resolution = ProviderConfirmation(
+                state = ProviderConfirmation.State.CONFIRMED,
+                resolvedAt = Instant.fromEpochSeconds(1_800_000_000),
+                resolvedBy = "chuva@test.cz",
+            )
+            assertTrue(repo.resolveProviderConfirmation(pending.id, resolution, setOf(ProviderConfirmation.State.PENDING)), name)
+            // Druhé rozhodnutí ze stavu „čeká“ už neprojde.
+            assertFalse(
+                repo.resolveProviderConfirmation(
+                    pending.id,
+                    resolution.copy(state = ProviderConfirmation.State.DECLINED),
+                    setOf(ProviderConfirmation.State.PENDING),
+                ),
+                name,
+            )
+
+            // Kopie načtená před potvrzením (třeba při párování platby) potvrzení nepřepíše.
+            repo.save(pending.copy(paidAmount = 100.0))
+
+            val stored = repo.findById(pending.id)
+            assertEquals(resolution, stored?.providerConfirmation, name)
+            assertEquals(100.0, stored?.paidAmount, name)
+        }
+    }
+
+    @Test
+    fun `reservation without provider confirmation cannot be resolved`() = runBlocking {
+        for (repo in reservationRepos()) {
+            val plain = reservation(Uuid.random())
+            repo.save(plain)
+
+            val resolved = repo.resolveProviderConfirmation(
+                plain.id,
+                ProviderConfirmation(ProviderConfirmation.State.CONFIRMED),
+                setOf(ProviderConfirmation.State.PENDING, ProviderConfirmation.State.DECLINED),
+            )
+
+            assertFalse(resolved, repo::class.simpleName)
+            assertNull(repo.findById(plain.id)?.providerConfirmation, repo::class.simpleName)
+        }
+    }
 
     @Test
     fun `active signups are found despite whitespace around email`() = runBlocking {

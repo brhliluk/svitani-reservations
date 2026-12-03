@@ -112,8 +112,24 @@ object EnSlotAdminStrings : SlotAdminStrings {
         SlotServiceProblem.HORIZON_INVALID -> "Booking must be possible at least one day ahead."
         SlotServiceProblem.DEADLINE_NEGATIVE -> "The deadline must not be negative."
         SlotServiceProblem.NO_PAYMENT_TYPE -> "Choose at least one payment method."
-        SlotServiceProblem.OWNER_EMAIL_INVALID -> "Check the lecturer e-mails."
+        SlotServiceProblem.OWNER_EMAIL_INVALID -> "Check the babysitter e-mails."
+        SlotServiceProblem.NOTIFY_EMAIL_INVALID -> "Check the notification e-mails."
         SlotServiceProblem.TIME_MULTIPLIER_FIELD -> "A time field must not multiply the price, childcare does that itself."
     }
     override val serviceNotFound = "Service not found."
+    override val babysittersLabel = "Babysitters"
+    override val babysittersHint =
+        "Every booking waits for confirmation: babysitters get an e-mail with a link and the parent counts on it once one of them confirms. Without a babysitter the booking is valid right away."
+    override val notifyEmailsLabel = "Send confirmation notices to"
+    override val notifyEmailsHint = "An e-mail arrives here when a babysitter confirms a booking or answers “I can't”."
+
+    override val awaitingConfirmationBadge = "Awaiting babysitter"
+    override val declinedBadge = "Babysitter can't"
+    override fun confirmedByBadge(who: String, byAdmin: Boolean) =
+        if (byAdmin) "Confirmed in administration" else "Confirmed by $who"
+    override val confirmForBabysitter = "Confirm for babysitter"
+    override val confirmedForBabysitter = "Confirmed. The parent has been sent the confirmation with payment details."
+    override val reservationNotFound = "Booking not found."
+    override val reservationNotAwaitingConfirmation = "The booking is already confirmed."
+    override val reservationCancelled = "The booking is cancelled."
 }

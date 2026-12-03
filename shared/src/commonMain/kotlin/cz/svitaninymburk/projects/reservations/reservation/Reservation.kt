@@ -48,8 +48,20 @@ data class Reservation(
      * na jednorázovou akci.
      */
     val lessonShare: Double? = null,
+    /**
+     * Potvrzení poskytovatelem (u hlídání chůvou); null = potvrzení se nevyžaduje.
+     * Viz [ProviderConfirmation].
+     */
+    val providerConfirmation: ProviderConfirmation? = null,
 ) {
     val unpaidAmount: Double get() = totalPrice - paidAmount
+
+    /**
+     * Rezervace ještě nemá potvrzení od poskytovatele (čeká, nebo chůva odmítla a admin
+     * to zatím nevyřešil). Zákazník pak nemá dostat platební údaje ani „je to jisté“.
+     */
+    val awaitsProviderConfirmation: Boolean
+        get() = providerConfirmation != null && providerConfirmation.state != ProviderConfirmation.State.CONFIRMED
 
     /**
      * Rezervace, za kterou se nic neplatí. Server podle toho rezervaci zakládá

@@ -54,8 +54,8 @@ fun IComponent.StatusBadge(badge: ReservationStatusBadge) {
     // Celé názvy tříd, ne složené — Tailwind je hledá ve zdrojácích doslova.
     val (className, icon, label) = when (badge) {
         ReservationStatusBadge.CANCELLED -> Triple("badge-error", "icon-[heroicons--x-mark]", currentStrings.cancelled)
-        // Pořadník má vlastní jméno: "Čeká" se u něj čte jako "čeká na platbu",
-        // i když se čeká na uvolněné místo.
+        // Pořadník má vlastní jméno: nezaplacená přihláška to není,
+        // čeká se na uvolněné místo.
         ReservationStatusBadge.WAITLISTED -> Triple("badge-secondary badge-outline", "icon-[heroicons--queue-list]", currentStrings.waitlistedStatus)
         ReservationStatusBadge.FREE -> Triple("badge-success badge-outline", "icon-[heroicons--gift]", currentStrings.free)
         ReservationStatusBadge.PAID -> Triple("badge-success", "icon-[heroicons--check]", currentStrings.paid)

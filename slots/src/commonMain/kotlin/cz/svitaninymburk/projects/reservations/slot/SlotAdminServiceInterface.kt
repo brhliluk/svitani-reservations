@@ -5,6 +5,7 @@ import cz.svitaninymburk.projects.reservations.admin.AuditLogPage
 import cz.svitaninymburk.projects.reservations.audit.AuditCategory
 import cz.svitaninymburk.projects.reservations.event.CustomFieldValue
 import cz.svitaninymburk.projects.reservations.reservation.PaymentType
+import cz.svitaninymburk.projects.reservations.reservation.ProviderConfirmation
 import cz.svitaninymburk.projects.reservations.reservation.Reservation
 import dev.kilua.rpc.annotations.RpcService
 import kotlinx.datetime.LocalDate
@@ -37,6 +38,8 @@ data class SlotReservationRow(
     val totalPrice: Double,
     val variableSymbol: String?,
     val customValues: Map<String, CustomFieldValue>,
+    /** Potvrzení chůvou; null = nevyžaduje se (služba bez chůvy, starší rezervace). */
+    val providerConfirmation: ProviderConfirmation? = null,
 )
 
 /** Jeden den služby pro admina: kroky s obsazeností (bez uzávěrky a horizontu) a rezervace. */
@@ -53,6 +56,10 @@ sealed interface SlotAdminError {
     @Serializable data object ServiceNotFound : SlotAdminError
     @Serializable data class InvalidService(val problems: List<SlotServiceProblem>) : SlotAdminError
     @Serializable data class InvalidSchedule(val problems: List<ScheduleProblem>) : SlotAdminError
+    @Serializable data object ReservationNotFound : SlotAdminError
+    /** Rezervace potvrzení nečeká (už potvrzená, nebo ho nevyžaduje). */
+    @Serializable data object ReservationNotAwaitingConfirmation : SlotAdminError
+    @Serializable data object ReservationCancelled : SlotAdminError
 }
 
 /** Správa hlídání. Routy jsou jen pro admina (jádro je pověsí pod `AdminAuthorization`). */
@@ -94,6 +101,12 @@ interface SlotAdminServiceInterface {
     ): Either<SlotAdminError, Unit>
 
     suspend fun getDayOverview(id: Uuid, date: LocalDate): Either<SlotAdminError, SlotDayOverview>
+
+    /**
+     * Potvrdí rezervaci za chůvu (domluva po telefonu, jiná chůva). Jde i po „Nemůžu“.
+     * Rodiči odejde potvrzení s platbou, centru oznámení — stejně jako když potvrdí chůva.
+     */
+    suspend fun confirmReservation(reservationId: Uuid): Either<SlotAdminError, Unit>
 
     /**
      * Historie služby, nejnovější první: rezervace a jejich storna, maily, platby

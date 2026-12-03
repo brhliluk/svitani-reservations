@@ -6,6 +6,7 @@ import cz.svitaninymburk.projects.reservations.event.CustomFieldDefinition
 import cz.svitaninymburk.projects.reservations.event.deduplicateFieldKeys
 import cz.svitaninymburk.projects.reservations.event.remapValuesAfterKeyDeduplication
 import cz.svitaninymburk.projects.reservations.repository.auth.RefreshTokensTable
+import cz.svitaninymburk.projects.reservations.repository.confirmation.ProviderConfirmationTokensTable
 import cz.svitaninymburk.projects.reservations.repository.claim.ReservationClaimTokensTable
 import cz.svitaninymburk.projects.reservations.repository.event.EventDefinitionsTable
 import cz.svitaninymburk.projects.reservations.repository.event.EventInstancesTable
@@ -163,6 +164,7 @@ private val ALL_TABLES = arrayOf<Table>(
     ReservationClaimTokensTable,
     LecturerEmailsTable,
     LecturerInviteTokensTable,
+    ProviderConfirmationTokensTable,
 )
 
 /** Krok, který nesmí shodit start: chyba se zaloguje a start pokračuje. */

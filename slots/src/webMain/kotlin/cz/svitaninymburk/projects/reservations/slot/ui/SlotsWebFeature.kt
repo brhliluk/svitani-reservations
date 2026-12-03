@@ -34,7 +34,7 @@ val slotsWebFeature = WebFeature(
         AdminPage(
             path = "/slots",
             content = { AdminSlotServicesScreen() },
-            detail = { _, id -> AdminSlotServiceScreen(id) },
+            detail = { context, id -> AdminSlotServiceScreen(id, creatorEmail = context.user?.email) },
         ),
     ),
     adminNavLinks = listOf(

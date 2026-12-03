@@ -1,6 +1,7 @@
 package cz.svitaninymburk.projects.reservations.repository.reservation
 
 import cz.svitaninymburk.projects.reservations.reservation.ReservationKind
+import cz.svitaninymburk.projects.reservations.reservation.ProviderConfirmation
 import cz.svitaninymburk.projects.reservations.reservation.Reference
 import cz.svitaninymburk.projects.reservations.reservation.Reservation
 import kotlinx.datetime.LocalDateTime
@@ -66,4 +67,15 @@ interface ReservationRepository {
      * vrátí `false`, když rezervaci mezitím zabral někdo jiný.
      */
     suspend fun linkToUser(id: Uuid, userId: Uuid): Boolean
+
+    /**
+     * Zapíše rozhodnutí poskytovatele. Úzký UPDATE z téhož důvodu jako [linkToUser]
+     * a zároveň zámek proti dvěma rozhodnutím naráz: projde jen ze stavu v [allowedFrom]
+     * a vrátí `false`, když rezervace v takovém stavu (už) není.
+     */
+    suspend fun resolveProviderConfirmation(
+        id: Uuid,
+        resolution: ProviderConfirmation,
+        allowedFrom: Set<ProviderConfirmation.State>,
+    ): Boolean
 }

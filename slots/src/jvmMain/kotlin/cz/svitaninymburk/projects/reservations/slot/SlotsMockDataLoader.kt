@@ -43,6 +43,9 @@ class SlotsMockDataLoader : KoinComponent {
                     TextFieldDefinition(key = "children", label = "Jména a věk dětí", isRequired = true, isMultiline = true),
                     TextFieldDefinition(key = "note", label = "Poznámka (např. kdy dítě přivedete a vyzvednete)", isMultiline = true),
                 ),
+                // S chůvou, ať jde lokálně projít potvrzování (odkaz vypíše ConsoleEmailService).
+                ownerEmails = listOf("chuva@reservations.cz"),
+                notifyEmails = listOf("admin@reservations.cz"),
                 reservationDeadline = 2.hours,
                 bookingHorizon = 28.days,
                 // Zatím jen pro adminy, viz docs/hlidani/rozhodnuti.md.

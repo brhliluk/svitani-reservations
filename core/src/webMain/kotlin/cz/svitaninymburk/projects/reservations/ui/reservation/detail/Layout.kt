@@ -228,6 +228,7 @@ fun IComponent.ReservationDetailLayout(
  */
 internal fun settledPaymentMessage(reservation: Reservation, strings: AppStrings): String = when {
     reservation.status == Reservation.Status.CANCELLED -> strings.reservationCancelledMessage
+    reservation.awaitsProviderConfirmation -> strings.reservationAwaitingProviderMessage
     reservation.isFree -> strings.reservationFreeMessage
     reservation.status == Reservation.Status.WAITLISTED -> strings.reservationWaitlistedMessage
     else -> strings.reservationPaidMessage
@@ -249,6 +250,24 @@ internal data class ReservationUiState(
 internal fun getReservationUiState(reservation: Reservation, reservationTarget: ReservationTarget?, strings: AppStrings): ReservationUiState {
     val now = Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault())
     val canCancel = reservationTarget != null && now < reservationTarget.startDateTime
+
+    // Hlídání, které chůva ještě nepotvrdila: rodič s ním nemá počítat a nemá platit,
+    // platební údaje dostane mailem až po potvrzení. Platí i po „Nemůžu“ — to řeší centrum.
+    val isActive = reservation.status == Reservation.Status.PENDING_PAYMENT ||
+        reservation.status == Reservation.Status.CONFIRMED
+    if (isActive && reservation.awaitsProviderConfirmation) {
+        return ReservationUiState(
+            title = strings.reservationAwaitingProviderTitle,
+            subtitle = strings.reservationAwaitingProviderSubtitle,
+            statusLabel = strings.awaitingProviderStatus,
+            headerBgClass = "bg-info/10",
+            iconBgClass = "bg-info/20 text-info",
+            iconClass = "icon-[heroicons--clock] text-info",
+            textColorClass = "text-info",
+            showPaymentInfo = false,
+            canBeCancelled = canCancel,
+        )
+    }
 
     // Za akci zdarma se nikde neplatí, takže tu nemá co dělat QR kód ani
     // "Nezaplaceno" — a to i u historických rezervací, které v DB zůstaly ve stavu

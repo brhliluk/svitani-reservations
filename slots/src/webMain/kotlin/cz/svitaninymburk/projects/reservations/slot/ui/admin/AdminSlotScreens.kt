@@ -127,12 +127,12 @@ fun IComponent.AdminSlotServicesScreen() {
  * z formuláře nové služby na detail ani mezi dvěma službami.
  */
 @Composable
-fun IComponent.AdminSlotServiceScreen(id: String) {
+fun IComponent.AdminSlotServiceScreen(id: String, creatorEmail: String? = null) {
     key(id) {
         val router = Router.current
         val serviceId = remember { try { Uuid.parse(id) } catch (_: IllegalArgumentException) { null } }
         when {
-            id == "new" -> NewSlotServiceScreen()
+            id == "new" -> NewSlotServiceScreen(creatorEmail)
             serviceId == null -> LaunchedEffect(Unit) { router.navigate(ADMIN_SLOTS_PATH) }
             else -> {
                 val initialTab = remember {
@@ -155,12 +155,12 @@ private fun IComponent.BackToList() {
 }
 
 @Composable
-private fun IComponent.NewSlotServiceScreen() {
+private fun IComponent.NewSlotServiceScreen(creatorEmail: String?) {
     val router = Router.current
     val scope = rememberCoroutineScope()
     // replace = true: zpět z detailu vede na seznam, ne znovu na formulář, který by založil další službu.
     val model = remember {
-        buildNewSlotServiceModel(scope) { id -> router.navigate(adminSlotServiceLink(id, SlotAdminTab.SCHEDULE), replace = true) }
+        buildNewSlotServiceModel(scope, creatorEmail) { id -> router.navigate(adminSlotServiceLink(id, SlotAdminTab.SCHEDULE), replace = true) }
     }
 
     div(className = "flex flex-col gap-6 animate-fade-in") {

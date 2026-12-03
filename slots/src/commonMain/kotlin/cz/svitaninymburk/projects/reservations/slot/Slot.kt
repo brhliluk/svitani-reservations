@@ -34,7 +34,16 @@ data class SlotService(
     val maxSeatsPerBooking: Int,
     val allowedPaymentTypes: List<PaymentType> = listOf(PaymentType.BANK_TRANSFER, PaymentType.ON_SITE),
     val customFields: List<CustomFieldDefinition> = emptyList(),
+    /**
+     * Chůvy. Když je tu aspoň jedna, rezervace čeká na potvrzení: každá dostane odkaz
+     * a rodič s hlídáním počítá, až některá potvrdí.
+     */
     val ownerEmails: List<String> = emptyList(),
+    /**
+     * Komu dát vědět, že chůva potvrdila nebo nemůže (paní z centra). Nová služba
+     * dostane e-mail admina, který ji založil.
+     */
+    val notifyEmails: List<String> = emptyList(),
     /** Jak dlouho před začátkem úseku se rezervace zavírá; null = až do začátku. */
     val reservationDeadline: Duration? = null,
     /** Jak daleko dopředu jde rezervovat. */

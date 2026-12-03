@@ -10,6 +10,7 @@ import cz.svitaninymburk.projects.reservations.slot.repository.SLOT_TABLES
 import cz.svitaninymburk.projects.reservations.slot.repository.SlotServiceRepository
 import cz.svitaninymburk.projects.reservations.RpcSerializersModules
 import cz.svitaninymburk.projects.reservations.service.AdminDashboardService
+import cz.svitaninymburk.projects.reservations.service.ProviderConfirmationService
 import cz.svitaninymburk.projects.reservations.service.ReservationService
 import cz.svitaninymburk.projects.reservations.service.SlotBookingProvider
 import dev.kilua.rpc.applyRoutes
@@ -34,6 +35,7 @@ val slotsKoinModule = module {
             audit = get(),
             auditLog = get(),
             canceller = DeletedTargetCanceller(admin::cancelReservationsOfDeletedTarget),
+            confirmer = ReservationConfirmer(get<ProviderConfirmationService>()::confirmAsAdmin),
         )
     } bind SlotAdminServiceInterface::class
 }

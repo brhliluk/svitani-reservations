@@ -44,6 +44,7 @@ import cz.svitaninymburk.projects.reservations.ui.admin.users.AdminUsersScreen
 import cz.svitaninymburk.projects.reservations.ui.admin.wallet.AdminWalletsScreen
 import cz.svitaninymburk.projects.reservations.ui.auth.ResetPasswordScreen
 import cz.svitaninymburk.projects.reservations.ui.claim.ClaimOfferDialog
+import cz.svitaninymburk.projects.reservations.ui.confirmation.ProviderConfirmationScreen
 import cz.svitaninymburk.projects.reservations.ui.claim.ClaimReservationsScreen
 import cz.svitaninymburk.projects.reservations.ui.dashboard.DashboardScreen
 import cz.svitaninymburk.projects.reservations.ui.dashboard.MyReservationsScreen
@@ -428,6 +429,16 @@ private fun RoutingBuilder.publicRoutes(
                             onOpenMyReservations = { router.navigate("/my-reservations") },
                         )
                     }
+                }
+            }
+        }
+    }
+    // Odkaz z mailu chůvě: potvrzení hlídání. Bez přihlášení, průkazem je odkaz.
+    route("/confirm") {
+        string {
+            view { token ->
+                UserRoute(session, headerLinks) {
+                    key(token) { ProviderConfirmationScreen(token = token) }
                 }
             }
         }

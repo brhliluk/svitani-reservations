@@ -2,6 +2,7 @@ package cz.svitaninymburk.projects.reservations.service
 
 import arrow.core.Either
 import cz.svitaninymburk.projects.reservations.error.ReservationError
+import cz.svitaninymburk.projects.reservations.reservation.ProviderConfirmationView
 import cz.svitaninymburk.projects.reservations.reservation.CancellationResult
 import cz.svitaninymburk.projects.reservations.reservation.ClaimResult
 import cz.svitaninymburk.projects.reservations.reservation.CreateInstanceReservationRequest
@@ -57,6 +58,18 @@ interface ReservationServiceInterface {
      * jediný možný efekt je ten, který si majitel účtu sám vyžádal.
      */
     suspend fun confirmReservationClaim(token: String): Either<ReservationError.ConfirmClaim, ClaimResult>
+
+    /**
+     * Stránka poskytovatele (chůvy) z odkazu v mailu: co má potvrdit a jak to zatím je.
+     * Bez přihlášení — průkazem je odkaz doručený do její schránky. Jen čte.
+     */
+    suspend fun getProviderConfirmation(token: String): Either<ReservationError.ProviderConfirmationLink, ProviderConfirmationView>
+
+    /**
+     * Chůva rezervaci potvrdila ([accept]), nebo dala „Nemůžu“. Když už je rozhodnuto,
+     * nic se nemění a vrátí se aktuální stav.
+     */
+    suspend fun respondToProviderConfirmation(token: String, accept: Boolean): Either<ReservationError.ProviderConfirmationLink, ProviderConfirmationView>
 }
 
 @RpcService

@@ -4,6 +4,7 @@ import cz.svitaninymburk.projects.reservations.util.EmailAddress
 import cz.svitaninymburk.projects.reservations.util.nowInAppTimeZone
 import cz.svitaninymburk.projects.reservations.util.APP_TIMEZONE
 import arrow.core.Either
+import arrow.core.left
 import arrow.core.getOrElse
 import arrow.core.raise.Raise
 import arrow.core.raise.context.ensureNotNull
@@ -39,6 +40,8 @@ import cz.svitaninymburk.projects.reservations.reservation.SeriesLessonItem
 import cz.svitaninymburk.projects.reservations.reservation.SeriesLessonOptOut
 import cz.svitaninymburk.projects.reservations.reservation.SeriesLessonsView
 import cz.svitaninymburk.projects.reservations.reservation.PaymentType
+import cz.svitaninymburk.projects.reservations.reservation.ProviderConfirmation
+import cz.svitaninymburk.projects.reservations.reservation.ProviderConfirmationView
 import cz.svitaninymburk.projects.reservations.reservation.ReservationTarget
 import cz.svitaninymburk.projects.reservations.reservation.ReservationKind
 import cz.svitaninymburk.projects.reservations.reservation.firstInvalidCustomField
@@ -206,6 +209,12 @@ open class ReservationService(
     private val targetResolver: ReservationTargetResolver = ReservationTargetResolver(eventInstanceRepository, eventSeriesRepository),
     /** Odkaz na lekci/kurz do lektorských mailů; bez něj (testy) mail odkaz nemá. */
     private val lecturerNotifier: LecturerNotifier? = null,
+    /**
+     * Potvrzení rezervace chůvou u hlídání. Bez něj (testy, které o něm nic neví)
+     * vzniká rezervace úseku rovnou platná jako dřív. Stránka chůvy na téhle službě
+     * visí ze stejného důvodu jako [claimService] — kvůli routingu bez přihlášení.
+     */
+    private val providerConfirmations: ProviderConfirmationService? = null,
 ) : ReservationServiceInterface {
 
     private val logger = KtorSimpleLogger(this::class.jvmName)
@@ -382,8 +391,17 @@ open class ReservationService(
             target = target,
             walletCode = walletCode,
             timeMultiplier = duration.inWholeMinutes / 60.0,
+            providerConfirmation = if (providerConfirmations?.requiresConfirmation(target) == true) {
+                ProviderConfirmation(ProviderConfirmation.State.PENDING)
+            } else null,
         )
     }
+
+    override suspend fun getProviderConfirmation(token: String): Either<ReservationError.ProviderConfirmationLink, ProviderConfirmationView> =
+        providerConfirmations?.view(token) ?: ReservationError.ConfirmationLinkInvalid.left()
+
+    override suspend fun respondToProviderConfirmation(token: String, accept: Boolean): Either<ReservationError.ProviderConfirmationLink, ProviderConfirmationView> =
+        providerConfirmations?.respond(token, accept) ?: ReservationError.ConfirmationLinkInvalid.left()
 
     override suspend fun joinWaitlistInstance(
         request: CreateInstanceReservationRequest,
@@ -571,6 +589,8 @@ open class ReservationService(
         walletCode: String? = null,
         /** Délka úseku v hodinách u rezervace úseku; cena se jí násobí. */
         timeMultiplier: Double = 1.0,
+        /** Vyplněné = rezervace čeká na potvrzení poskytovatelem, viz [ProviderConfirmationService]. */
+        providerConfirmation: ProviderConfirmation? = null,
     ): Reservation {
         val variableSymbol = reservationRepository.generateUniqueVariableSymbol()
             ?: raise(ReservationError.SystemError("Unable to generate unique Variable Symbol"))
@@ -604,6 +624,7 @@ open class ReservationService(
             createdAt = Clock.System.now(),
             variableSymbol = variableSymbol,
             locale = requestData.locale,
+            providerConfirmation = providerConfirmation,
         )
 
         var savedReservation = reservationRepository.save(reservation)
@@ -664,6 +685,14 @@ open class ReservationService(
             // formuláři sekundy — viz [EmailDispatcher]. Stav rezervace se proto
             // zafixuje teď; `savedReservation` je var a wallet ji výš mohl přepsat.
             val confirmed = savedReservation
+            if (confirmed.awaitsProviderConfirmation && providerConfirmations != null) {
+                // Rodič dostane jen „žádost přijata“ a chůva odkaz k potvrzení; obvyklé
+                // potvrzení s platbou odejde, až chůva potvrdí. Lektorské oznámení nahrazuje
+                // žádost o potvrzení — chůvě by jinak přišly dva maily o téže rezervaci.
+                providerConfirmations.requestConfirmation(confirmed, target)
+                paymentTrigger.notifyNewReservation()
+                return@withAuditSubject savedReservation
+            }
             emailDispatcher.dispatch {
                 val qrImage: ByteArray? = if (confirmed.paymentType == PaymentType.BANK_TRANSFER) {
                     qrCodeService.generateQrPng(confirmed, target)

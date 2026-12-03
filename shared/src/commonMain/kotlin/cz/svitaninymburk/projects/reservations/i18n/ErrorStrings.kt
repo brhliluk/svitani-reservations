@@ -62,6 +62,7 @@ interface ErrorStrings {
     val errorReservationNotClaimable: String
     val errorNothingToClaim: String
     val errorClaimLinkInvalid: String
+    val errorConfirmationLinkInvalid: String
     val errorClaimLinkExpired: String
     fun errorClaimEmailSendFailed(cause: String): String
 

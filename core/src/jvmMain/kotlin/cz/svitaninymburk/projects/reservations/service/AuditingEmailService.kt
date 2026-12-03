@@ -9,6 +9,7 @@ import cz.svitaninymburk.projects.reservations.error.localizedMessage
 import cz.svitaninymburk.projects.reservations.i18n.LectorAssignment
 import cz.svitaninymburk.projects.reservations.i18n.LectorTarget
 import cz.svitaninymburk.projects.reservations.reservation.MyReservationListItem
+import cz.svitaninymburk.projects.reservations.reservation.ProviderConfirmation
 import cz.svitaninymburk.projects.reservations.reservation.Reservation
 import cz.svitaninymburk.projects.reservations.reservation.ReservationTarget
 import kotlinx.datetime.LocalDate
@@ -42,7 +43,8 @@ class AuditingEmailService(
     private val lectorDelegate: LectorEmailService,
     private val walletDelegate: WalletEmailService,
     private val audit: AuditService,
-) : EmailService, LectorEmailService, WalletEmailService {
+    private val confirmationDelegate: ProviderConfirmationEmailService? = null,
+) : EmailService, LectorEmailService, WalletEmailService, ProviderConfirmationEmailService {
 
     private suspend fun <L : EmailError, R> audited(
         type: AuditEventType,
@@ -249,6 +251,26 @@ class AuditingEmailService(
     ) = audited(AuditEventType.EMAIL_LECTOR_COURSE_CANCELLED, lectorEmail, title) {
         lectorDelegate.sendLectorCourseCancelled(lectorEmail, title, cancelledLessons, link)
     }
+
+    // --- ProviderConfirmationEmailService ------------------------------------
+
+    private fun confirmationMails(): ProviderConfirmationEmailService =
+        checkNotNull(confirmationDelegate) { "ProviderConfirmationEmailService není zapojená" }
+
+    override suspend fun sendAwaitingProviderConfirmation(reservation: Reservation, target: ReservationTarget) =
+        audited(AuditEventType.EMAIL_AWAITING_PROVIDER_CONFIRMATION, reservation.contactEmail, target.title) {
+            confirmationMails().sendAwaitingProviderConfirmation(reservation, target)
+        }
+
+    override suspend fun sendProviderConfirmationRequest(toEmail: String, reservation: Reservation, target: ReservationTarget, confirmUrl: String) =
+        audited(AuditEventType.EMAIL_PROVIDER_CONFIRMATION_REQUEST, toEmail, reservation.contactName) {
+            confirmationMails().sendProviderConfirmationRequest(toEmail, reservation, target, confirmUrl)
+        }
+
+    override suspend fun sendProviderConfirmationResult(toEmail: String, reservation: Reservation, target: ReservationTarget, confirmation: ProviderConfirmation) =
+        audited(AuditEventType.EMAIL_PROVIDER_CONFIRMATION_RESULT, toEmail, reservation.contactName) {
+            confirmationMails().sendProviderConfirmationResult(toEmail, reservation, target, confirmation)
+        }
 
     // --- WalletEmailService -------------------------------------------------
 

@@ -39,6 +39,8 @@ object SlotServicesTable : Table("slot_services") {
     val allowedPaymentTypes = json<List<PaymentType>>("allowed_payment_types", Json)
     val customFields = json<List<CustomFieldDefinition>>("custom_fields", Json)
     val ownerEmails = json<List<String>>("owner_emails", Json)
+    /** Nullable kvůli migraci existující tabulky; null = nikomu. */
+    val notifyEmails = json<List<String>>("notify_emails", Json).nullable()
     val reservationDeadlineMs = long("reservation_deadline_ms").nullable()
     val bookingHorizonMs = long("booking_horizon_ms")
     val isPublished = bool("is_published").default(false)
@@ -125,6 +127,7 @@ class ExposedSlotServiceRepository : SlotServiceRepository {
         this[SlotServicesTable.allowedPaymentTypes] = service.allowedPaymentTypes
         this[SlotServicesTable.customFields] = service.customFields
         this[SlotServicesTable.ownerEmails] = service.ownerEmails
+        this[SlotServicesTable.notifyEmails] = service.notifyEmails
         this[SlotServicesTable.reservationDeadlineMs] = service.reservationDeadline?.inWholeMilliseconds
         this[SlotServicesTable.bookingHorizonMs] = service.bookingHorizon.inWholeMilliseconds
         this[SlotServicesTable.isPublished] = service.isPublished
@@ -201,6 +204,7 @@ private fun ResultRow.toSlotService() = SlotService(
     allowedPaymentTypes = this[SlotServicesTable.allowedPaymentTypes],
     customFields = this[SlotServicesTable.customFields],
     ownerEmails = this[SlotServicesTable.ownerEmails],
+    notifyEmails = this[SlotServicesTable.notifyEmails].orEmpty(),
     reservationDeadline = this[SlotServicesTable.reservationDeadlineMs]?.milliseconds,
     bookingHorizon = this[SlotServicesTable.bookingHorizonMs].milliseconds,
     isPublished = this[SlotServicesTable.isPublished],

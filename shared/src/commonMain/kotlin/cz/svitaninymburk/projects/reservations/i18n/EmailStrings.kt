@@ -1,5 +1,7 @@
 package cz.svitaninymburk.projects.reservations.i18n
 
+import cz.svitaninymburk.projects.reservations.reservation.PaymentState
+import cz.svitaninymburk.projects.reservations.reservation.ProviderConfirmation
 import cz.svitaninymburk.projects.reservations.reservation.isFreePrice
 import cz.svitaninymburk.projects.reservations.util.hourMinute
 import cz.svitaninymburk.projects.reservations.util.humanReadable
@@ -142,6 +144,31 @@ interface EmailStrings {
     fun walletAppliedBody(walletCode: String, deductedAmount: String, remainingBalance: String, walletLink: String): String
     fun walletResetWarningSubject(resetDate: String): String
     fun walletResetWarningBody(currentBalance: String, walletCode: String, resetDate: String, walletLink: String): String
+
+    // Potvrzení rezervace poskytovatelem (hlídání): rodiči, chůvě, centru
+    fun awaitingConfirmationSubject(title: String, term: String): String
+    val awaitingConfirmationHeading: String
+    fun awaitingConfirmationBody(contactName: String, title: String, term: String, seatCount: Int, totalPrice: Double): String
+    /** „Platba: zaplaceno“ / „čeká na převod, 250 Kč“ / „platí se na místě, vybrat 250 Kč“. */
+    /**
+     * Řádek o platbě v mailu chůvě a paní z centra. U převodu rodič před potvrzením
+     * zaplatit nemůže (platební údaje nedostal), proto se místo „nezaplaceno“ píše,
+     * kdy údaje dostane — podle toho, v jakém stavu je potvrzení chůvou.
+     */
+    fun paymentStateLine(state: PaymentState, unpaidAmount: Double, confirmation: ProviderConfirmation.State): String
+    fun confirmationRequestSubject(title: String, term: String): String
+    fun confirmationRequestIntro(title: String, term: String): String
+    val confirmationRequestContactHeading: String
+    fun confirmationRequestSeats(seatCount: Int): String
+    val confirmationRequestButton: String
+    val confirmationRequestNote: String
+    fun confirmationResultSubject(confirmed: Boolean, title: String, term: String, contactName: String): String
+    fun confirmationResultIntro(confirmed: Boolean, resolvedBy: String, byAdmin: Boolean, title: String, term: String): String
+    val confirmationResultDeclinedNote: String
+    fun confirmationResultAdminLink(url: String): String
+    fun confirmationResultContact(contactName: String, contactEmail: String, contactPhone: String?, seatCount: Int): String
+    val yes: String
+    val no: String
 }
 
 fun emailStringsFor(locale: String): EmailStrings = when (locale) {
@@ -316,6 +343,45 @@ object CsEmailStrings : EmailStrings {
         <p style="margin:8px 0;text-align:center"><span style="font-family:'Courier New',monospace;font-size:1.3em;font-weight:bold;letter-spacing:3px;background:#f3f4f6;border:1px solid #d1d5db;border-radius:6px;padding:10px 20px;display:inline-block">$walletCode</span></p>
         <p>Nezapomeňte kredit využít před tímto datem. <a href="$walletLink">Zkontrolovat zůstatek peněženky</a></p>
     """.trimIndent()
+
+    override fun awaitingConfirmationSubject(title: String, term: String) = "Žádost přijata: $title \u2013 $term"
+    override val awaitingConfirmationHeading = "Děkujeme, žádost jsme přijali"
+    override fun awaitingConfirmationBody(contactName: String, title: String, term: String, seatCount: Int, totalPrice: Double) =
+        "Dobrý den $contactName,\n\nvaši žádost ($title, $term) jsme přijali. Teď ji ještě musí potvrdit chůva. " +
+            "Jakmile potvrdí, pošleme vám e-mail s potvrzením a platebními údaji. Do té doby prosím s hlídáním nepočítejte jako s jistým a nic neplaťte.\n\n" +
+            "Počet dětí: $seatCount\nCena: ${if (isFreePrice(totalPrice)) "zdarma" else "${formatEmailAmount(totalPrice)} Kč"}"
+    override fun paymentStateLine(state: PaymentState, unpaidAmount: Double, confirmation: ProviderConfirmation.State) = when (state) {
+        PaymentState.PAID -> "Platba: zaplaceno"
+        PaymentState.AWAITING_TRANSFER -> "Platba: převodem (${formatEmailAmount(unpaidAmount)} Kč). " + when (confirmation) {
+            ProviderConfirmation.State.PENDING -> "Platební údaje rodič dostane, až hlídání potvrdíte."
+            ProviderConfirmation.State.CONFIRMED -> "Platební údaje rodič dostal s potvrzením."
+            ProviderConfirmation.State.DECLINED -> "Platební údaje rodič zatím nedostal."
+        }
+        PaymentState.ON_SITE -> "Platba: platí se na místě \u2014 vybrat ${formatEmailAmount(unpaidAmount)} Kč"
+    }
+    override fun confirmationRequestSubject(title: String, term: String) = "Prosím o potvrzení: $title \u2013 $term"
+    override fun confirmationRequestIntro(title: String, term: String) =
+        "Dobrý den,\n\npřišla nová žádost: $title, $term. Rodič s hlídáním počítá, až ho potvrdíte."
+    override val confirmationRequestContactHeading = "Rodič"
+    override fun confirmationRequestSeats(seatCount: Int) = "Počet dětí: $seatCount"
+    override val confirmationRequestButton = "Potvrdit, nebo odmítnout"
+    override val confirmationRequestNote =
+        "Odkaz otevře stránku s podrobnostmi, kde hlídání potvrdíte (nebo dáte „Nemůžu“). Samotné otevření nic nepotvrdí. Po potvrzení dostane rodič potvrzení a platební údaje."
+    override fun confirmationResultSubject(confirmed: Boolean, title: String, term: String, contactName: String) =
+        if (confirmed) "Potvrzeno: $title \u2013 $term ($contactName)"
+        else "Chůva nemůže: $title \u2013 $term ($contactName)"
+    override fun confirmationResultIntro(confirmed: Boolean, resolvedBy: String, byAdmin: Boolean, title: String, term: String) = when {
+        confirmed && byAdmin -> "Hlídání $title, $term potvrdil v administraci $resolvedBy. Rodiči odešlo potvrzení s platebními údaji."
+        confirmed -> "Chůva ($resolvedBy) potvrdila hlídání $title, $term. Rodiči odešlo potvrzení s platebními údaji."
+        else -> "Chůva ($resolvedBy) dala u hlídání $title, $term „Nemůžu“."
+    }
+    override val confirmationResultDeclinedNote =
+        "Rodič zatím nic nedostal a rezervace dál drží místo. Zajistěte prosím jinou chůvu (pak ji potvrďte v administraci v denním přehledu hlídání), nebo rezervaci zrušte."
+    override fun confirmationResultContact(contactName: String, contactEmail: String, contactPhone: String?, seatCount: Int) =
+        "Rodič: $contactName\nE-mail: $contactEmail" + (if (contactPhone != null) "\nTelefon: $contactPhone" else "") + "\nPočet dětí: $seatCount"
+    override fun confirmationResultAdminLink(url: String) = "Rezervace v administraci: $url"
+    override val yes = "ano"
+    override val no = "ne"
 }
 
 object EnEmailStrings : EmailStrings {
@@ -482,6 +548,45 @@ object EnEmailStrings : EmailStrings {
         <p style="margin:8px 0;text-align:center"><span style="font-family:'Courier New',monospace;font-size:1.3em;font-weight:bold;letter-spacing:3px;background:#f3f4f6;border:1px solid #d1d5db;border-radius:6px;padding:10px 20px;display:inline-block">$walletCode</span></p>
         <p>Make sure to use your credit before this date. <a href="$walletLink">Check wallet balance</a></p>
     """.trimIndent()
+
+    override fun awaitingConfirmationSubject(title: String, term: String) = "Request received: $title \u2013 $term"
+    override val awaitingConfirmationHeading = "Thank you, we have received your request"
+    override fun awaitingConfirmationBody(contactName: String, title: String, term: String, seatCount: Int, totalPrice: Double) =
+        "Hello $contactName,\n\nwe have received your request ($title, $term). The babysitter still has to confirm it. " +
+            "As soon as they do, we will send you a confirmation with payment details. Until then, please don't treat the booking as certain and don't pay anything yet.\n\n" +
+            "Number of children: $seatCount\nPrice: ${if (isFreePrice(totalPrice)) "free" else "${formatEmailAmount(totalPrice)} CZK"}"
+    override fun paymentStateLine(state: PaymentState, unpaidAmount: Double, confirmation: ProviderConfirmation.State) = when (state) {
+        PaymentState.PAID -> "Payment: paid"
+        PaymentState.AWAITING_TRANSFER -> "Payment: bank transfer (${formatEmailAmount(unpaidAmount)} CZK). " + when (confirmation) {
+            ProviderConfirmation.State.PENDING -> "The parent gets the payment details once you confirm."
+            ProviderConfirmation.State.CONFIRMED -> "The parent got the payment details with the confirmation."
+            ProviderConfirmation.State.DECLINED -> "The parent hasn't got the payment details yet."
+        }
+        PaymentState.ON_SITE -> "Payment: on site \u2014 collect ${formatEmailAmount(unpaidAmount)} CZK"
+    }
+    override fun confirmationRequestSubject(title: String, term: String) = "Please confirm: $title \u2013 $term"
+    override fun confirmationRequestIntro(title: String, term: String) =
+        "Hello,\n\nthere is a new request: $title, $term. The parent will count on it once you confirm."
+    override val confirmationRequestContactHeading = "Parent"
+    override fun confirmationRequestSeats(seatCount: Int) = "Number of children: $seatCount"
+    override val confirmationRequestButton = "Confirm or decline"
+    override val confirmationRequestNote =
+        "The link opens a page with the details where you confirm (or decline) the booking. Just opening it confirms nothing. After you confirm, the parent gets the confirmation and payment details."
+    override fun confirmationResultSubject(confirmed: Boolean, title: String, term: String, contactName: String) =
+        if (confirmed) "Confirmed: $title \u2013 $term ($contactName)"
+        else "Babysitter can't make it: $title \u2013 $term ($contactName)"
+    override fun confirmationResultIntro(confirmed: Boolean, resolvedBy: String, byAdmin: Boolean, title: String, term: String) = when {
+        confirmed && byAdmin -> "$resolvedBy confirmed $title, $term in the administration. The parent has been sent the confirmation with payment details."
+        confirmed -> "The babysitter ($resolvedBy) confirmed $title, $term. The parent has been sent the confirmation with payment details."
+        else -> "The babysitter ($resolvedBy) can't make it to $title, $term."
+    }
+    override val confirmationResultDeclinedNote =
+        "The parent hasn't been told anything yet and the booking still holds the place. Please find another babysitter (then confirm it in the daily overview in the administration), or cancel the booking."
+    override fun confirmationResultContact(contactName: String, contactEmail: String, contactPhone: String?, seatCount: Int) =
+        "Parent: $contactName\nE-mail: $contactEmail" + (if (contactPhone != null) "\nPhone: $contactPhone" else "") + "\nNumber of children: $seatCount"
+    override fun confirmationResultAdminLink(url: String) = "Booking in the administration: $url"
+    override val yes = "yes"
+    override val no = "no"
 }
 
 /** „1 lekce“, „3 lekce“, „8 lekcí“. */
@@ -489,4 +594,15 @@ private fun lessonCountCs(count: Int): String = when (count) {
     1 -> "1 lekce"
     in 2..4 -> "$count lekce"
     else -> "$count lekcí"
+}
+
+/**
+ * Částka do mailu bez zbytečné nuly: 150.0 → „150“, 337.5 → „337,50“. Hlídání se
+ * počítá po čtvrthodinách, takže haléře v ceně být můžou.
+ */
+internal fun formatEmailAmount(amount: Double): String {
+    val cents = kotlin.math.round(amount * 100).toLong()
+    val whole = cents / 100
+    val rest = kotlin.math.abs(cents % 100)
+    return if (rest == 0L) "$whole" else "$whole,${rest.toString().padStart(2, '0')}"
 }

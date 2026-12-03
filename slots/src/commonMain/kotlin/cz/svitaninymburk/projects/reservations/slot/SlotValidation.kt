@@ -34,6 +34,7 @@ enum class SlotServiceProblem {
     DEADLINE_NEGATIVE,
     NO_PAYMENT_TYPE,
     OWNER_EMAIL_INVALID,
+    NOTIFY_EMAIL_INVALID,
     /** Hlídání násobí cenu hodinami samo; časové pole s násobením by ji násobilo podruhé. */
     TIME_MULTIPLIER_FIELD,
 }
@@ -58,6 +59,7 @@ fun validateSlotService(service: SlotService): List<SlotServiceProblem> = buildL
         add(SlotServiceProblem.NO_PAYMENT_TYPE)
     }
     if (service.ownerEmails.any { !it.contains('@') }) add(SlotServiceProblem.OWNER_EMAIL_INVALID)
+    if (service.notifyEmails.any { !it.contains('@') }) add(SlotServiceProblem.NOTIFY_EMAIL_INVALID)
     if (service.customFields.any { it is TimeRangeFieldDefinition && it.priceModifier is PriceModifier.TimeMultiplier }) {
         add(SlotServiceProblem.TIME_MULTIPLIER_FIELD)
     }

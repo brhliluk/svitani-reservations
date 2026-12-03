@@ -1,6 +1,7 @@
 package cz.svitaninymburk.projects.reservations.slot.ui
 
 import cz.svitaninymburk.projects.reservations.reservation.PaymentType
+import cz.svitaninymburk.projects.reservations.reservation.ProviderConfirmation
 import cz.svitaninymburk.projects.reservations.reservation.Reservation
 import cz.svitaninymburk.projects.reservations.slot.AvailabilityException
 import cz.svitaninymburk.projects.reservations.slot.AvailabilityRule
@@ -13,7 +14,10 @@ import cz.svitaninymburk.projects.reservations.slot.ui.admin.usecase.ScheduleDra
 import cz.svitaninymburk.projects.reservations.slot.ui.admin.usecase.SlotServiceForm
 import cz.svitaninymburk.projects.reservations.slot.ui.admin.usecase.WindowDraft
 import cz.svitaninymburk.projects.reservations.slot.ui.admin.SlotAdminTab
+import cz.svitaninymburk.projects.reservations.slot.ui.admin.usecase.ConfirmationBadge
 import cz.svitaninymburk.projects.reservations.slot.ui.admin.usecase.adminReservationLink
+import cz.svitaninymburk.projects.reservations.slot.ui.admin.usecase.canConfirmForBabysitter
+import cz.svitaninymburk.projects.reservations.slot.ui.admin.usecase.confirmationBadgeOf
 import cz.svitaninymburk.projects.reservations.slot.ui.admin.usecase.adminSlotServiceLink
 import cz.svitaninymburk.projects.reservations.slot.ui.admin.usecase.dayChildrenTotal
 import cz.svitaninymburk.projects.reservations.slot.ui.admin.usecase.formOf
@@ -199,5 +203,31 @@ class AdminSlotUseCasesSpec {
         assertEquals(SlotAdminTab.SETTINGS, slotAdminTabOf(" Settings "))
         assertEquals(SlotAdminTab.DAY, slotAdminTabOf(null))
         assertEquals(SlotAdminTab.DAY, slotAdminTabOf("nonsense"))
+    }
+
+    @Test
+    fun newServiceNotifiesItsCreatorAndFormKeepsNotifyEmails() {
+        val form = newServiceForm("Děti", "Poznámka", creatorEmail = "zakladatelka@test.cz").copy(title = "Hlídání")
+        assertEquals(listOf("zakladatelka@test.cz"), form.notifyEmails)
+
+        val service = form.copy(notifyEmails = listOf(" centrum@test.cz ", "")).toService(Uuid.random())
+        assertEquals(listOf("centrum@test.cz"), service.notifyEmails)
+        assertEquals(listOf("centrum@test.cz"), formOf(service).notifyEmails)
+        assertEquals(listOf(""), formOf(service.copy(notifyEmails = emptyList())).notifyEmails)
+        assertTrue(SlotServiceProblem.NOTIFY_EMAIL_INVALID in formProblems(form.copy(pricePerHour = 100.0, notifyEmails = listOf("centrum"))))
+    }
+
+    @Test
+    fun confirmationBadgeAndAdminConfirmFollowTheBabysitter() {
+        val plain = row(null)
+        val awaiting = plain.copy(providerConfirmation = ProviderConfirmation(ProviderConfirmation.State.PENDING))
+        val declined = plain.copy(providerConfirmation = ProviderConfirmation(ProviderConfirmation.State.DECLINED, resolvedBy = "chuva@test.cz"))
+        val confirmed = plain.copy(providerConfirmation = ProviderConfirmation(ProviderConfirmation.State.CONFIRMED, resolvedBy = "chuva@test.cz"))
+
+        assertNull(confirmationBadgeOf(plain))
+        assertEquals(ConfirmationBadge.AWAITING, confirmationBadgeOf(awaiting))
+        assertEquals(ConfirmationBadge.DECLINED, confirmationBadgeOf(declined))
+        assertEquals(ConfirmationBadge.CONFIRMED, confirmationBadgeOf(confirmed))
+        assertEquals(listOf(false, true, true, false), listOf(plain, awaiting, declined, confirmed).map { canConfirmForBabysitter(it) })
     }
 }

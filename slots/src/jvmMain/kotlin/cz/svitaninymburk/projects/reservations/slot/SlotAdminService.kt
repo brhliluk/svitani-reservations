@@ -11,11 +11,13 @@ import cz.svitaninymburk.projects.reservations.repository.audit.AuditRepository
 import cz.svitaninymburk.projects.reservations.repository.reservation.ReservationRepository
 import cz.svitaninymburk.projects.reservations.reservation.Reference
 import cz.svitaninymburk.projects.reservations.reservation.Reservation
+import cz.svitaninymburk.projects.reservations.service.AdminConfirmOutcome
 import cz.svitaninymburk.projects.reservations.service.AuditService
 import cz.svitaninymburk.projects.reservations.slot.repository.AvailabilityExceptionRepository
 import cz.svitaninymburk.projects.reservations.slot.repository.AvailabilityRuleRepository
 import cz.svitaninymburk.projects.reservations.slot.repository.SlotServiceRepository
 import cz.svitaninymburk.projects.reservations.util.APP_TIMEZONE
+import cz.svitaninymburk.projects.reservations.util.currentCallerEmail
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
@@ -30,6 +32,13 @@ import kotlin.uuid.Uuid
  */
 fun interface DeletedTargetCanceller {
     suspend fun cancel(references: Collection<Reference>, noticeTitle: String, refund: Boolean)
+}
+
+/**
+ * Potvrdí rezervaci za chůvu. V běhu je to `ProviderConfirmationService.confirmAsAdmin` z jádra.
+ */
+fun interface ReservationConfirmer {
+    suspend fun confirm(reservationId: Uuid, adminEmail: String): AdminConfirmOutcome
 }
 
 /**
@@ -48,7 +57,10 @@ class SlotAdminService(
     private val audit: AuditService,
     private val auditLog: AuditRepository,
     private val canceller: DeletedTargetCanceller,
+    private val confirmer: ReservationConfirmer = ReservationConfirmer { _, _ -> AdminConfirmOutcome.NOT_AWAITING },
     private val clock: Clock = Clock.System,
+    /** Testovací seam: e-mail přihlášeného admina. */
+    private val callerEmail: suspend () -> String? = { currentCallerEmail() },
 ) : SlotAdminServiceInterface {
 
     private fun now(): LocalDateTime = clock.now().toLocalDateTime(APP_TIMEZONE)
@@ -66,7 +78,11 @@ class SlotAdminService(
     }
 
     override suspend fun createService(service: SlotService): Either<SlotAdminError, Uuid> = either {
-        val normalized = service.normalized().copy(id = Uuid.random())
+        val withId = service.normalized().copy(id = Uuid.random())
+        // Kdo službu zakládá, dostává oznámení, dokud nastavení neřekne jinak.
+        val normalized = if (withId.notifyEmails.isEmpty()) {
+            withId.copy(notifyEmails = listOfNotNull(callerEmail()))
+        } else withId
         val problems = validateSlotService(normalized)
         ensure(problems.isEmpty()) { SlotAdminError.InvalidService(problems) }
         services.create(normalized)
@@ -183,6 +199,18 @@ class SlotAdminService(
         SlotDayOverview(date, segments, dayReservations)
     }
 
+    override suspend fun confirmReservation(reservationId: Uuid): Either<SlotAdminError, Unit> = either {
+        val reservation = ensureNotNull(reservations.findById(reservationId)) { SlotAdminError.ReservationNotFound }
+        ensure(reservation.reference is Reference.Slot) { SlotAdminError.ReservationNotFound }
+        val adminEmail = callerEmail() ?: "admin"
+        when (confirmer.confirm(reservationId, adminEmail)) {
+            AdminConfirmOutcome.CONFIRMED -> Unit
+            AdminConfirmOutcome.NOT_FOUND -> raise(SlotAdminError.ReservationNotFound)
+            AdminConfirmOutcome.NOT_AWAITING -> raise(SlotAdminError.ReservationNotAwaitingConfirmation)
+            AdminConfirmOutcome.CANCELLED -> raise(SlotAdminError.ReservationCancelled)
+        }
+    }
+
     override suspend fun getAuditLog(
         id: Uuid,
         page: Int,
@@ -221,6 +249,7 @@ private fun SlotService.normalized(): SlotService = copy(
     title = title.trim(),
     description = description.trim(),
     ownerEmails = ownerEmails.map { it.trim() }.filter { it.isNotEmpty() },
+    notifyEmails = notifyEmails.map { it.trim() }.filter { it.isNotEmpty() },
 )
 
 private fun Reservation.toRow(): SlotReservationRow {
@@ -238,5 +267,6 @@ private fun Reservation.toRow(): SlotReservationRow {
         totalPrice = totalPrice,
         variableSymbol = variableSymbol,
         customValues = customValues,
+        providerConfirmation = providerConfirmation,
     )
 }

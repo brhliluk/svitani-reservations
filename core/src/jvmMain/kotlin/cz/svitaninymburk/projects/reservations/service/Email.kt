@@ -15,7 +15,13 @@ import cz.svitaninymburk.projects.reservations.repository.event.EventInstanceRep
 import cz.svitaninymburk.projects.reservations.repository.event.EventSeriesRepository
 import cz.svitaninymburk.projects.reservations.settings.AppSettingsProvider
 import cz.svitaninymburk.projects.reservations.reservation.MyReservationListItem
+import cz.svitaninymburk.projects.reservations.event.BooleanValue
+import cz.svitaninymburk.projects.reservations.event.NumberValue
+import cz.svitaninymburk.projects.reservations.event.TextValue
+import cz.svitaninymburk.projects.reservations.event.TimeRangeValue
 import cz.svitaninymburk.projects.reservations.reservation.PaymentType
+import cz.svitaninymburk.projects.reservations.reservation.ProviderConfirmation
+import cz.svitaninymburk.projects.reservations.reservation.paymentStateOf
 import cz.svitaninymburk.projects.reservations.reservation.Reference
 import cz.svitaninymburk.projects.reservations.reservation.Reservation
 import cz.svitaninymburk.projects.reservations.reservation.ReservationTarget
@@ -27,6 +33,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import kotlinx.html.a
+import kotlinx.html.FlowContent
 import kotlinx.html.body
 import kotlinx.html.br
 import kotlinx.html.h1
@@ -150,7 +157,7 @@ class GmailEmailService(
     private val eventRepository: EventInstanceRepository,
     private val eventSeriesRepository: EventSeriesRepository,
     private val targetResolver: ReservationTargetResolver = ReservationTargetResolver(eventRepository, eventSeriesRepository),
-) : EmailService, LectorEmailService, WalletEmailService {
+) : EmailService, LectorEmailService, WalletEmailService, ProviderConfirmationEmailService {
 
     private val logger = KtorSimpleLogger(this::class.jvmName)
 
@@ -702,9 +709,157 @@ class GmailEmailService(
     }) { e: MailException ->
         raise(EmailError.SendWaitlistPromotionFailed(e.fullMessage()))
     } } }
+
+    // --- ProviderConfirmationEmailService ------------------------------------
+
+    override suspend fun sendAwaitingProviderConfirmation(
+        reservation: Reservation,
+        target: ReservationTarget,
+    ): Either<EmailError.SendProviderConfirmation, Unit> = either { withContext(Dispatchers.IO) { catch({
+        val s = emailStringsFor(reservation.locale)
+        val email = setupEmail()
+        email.addTo(reservation.contactEmail)
+        val term = target.whenLabel()
+        email.withSubject(s.awaitingConfirmationSubject(target.title, term))
+        val text = s.awaitingConfirmationBody(reservation.contactName, target.title, term, reservation.seatCount, reservation.totalPrice)
+        val link = s.reservationViewLink(reservationUrl(reservation.id))
+        email.withHTMLText(buildString { appendHTML().html { body {
+            h1 { +s.awaitingConfirmationHeading }
+            textParagraphs(text)
+            p { +link }
+        } } })
+        email.withPlainText("$text\n\n$link")
+        email.sendWithRetry()
+    }) { e: MailException ->
+        raise(EmailError.SendProviderConfirmationFailed(e.fullMessage()))
+    } } }
+
+    override suspend fun sendProviderConfirmationRequest(
+        toEmail: String,
+        reservation: Reservation,
+        target: ReservationTarget,
+        confirmUrl: String,
+    ): Either<EmailError.SendProviderConfirmation, Unit> = either { withContext(Dispatchers.IO) { catch({
+        val s = CsEmailStrings
+        val email = setupEmail()
+        email.addTo(toEmail)
+        val term = target.whenLabel()
+        email.withSubject(s.confirmationRequestSubject(target.title, term))
+        val intro = s.confirmationRequestIntro(target.title, term)
+        val contact = contactLines(reservation)
+        val details = listOf(s.confirmationRequestSeats(reservation.seatCount)) +
+            customFieldLines(target, reservation, s)
+        val payment = s.paymentStateLine(paymentStateOf(reservation), reservation.unpaidAmount, ProviderConfirmation.State.PENDING)
+        email.withHTMLText(buildString { appendHTML().html { body {
+            textParagraphs(intro)
+            p {
+                strong { +s.confirmationRequestContactHeading }
+                contact.forEach { br; +it }
+            }
+            textLines(details)
+            p { strong { +payment } }
+            p {
+                a(href = confirmUrl) {
+                    attributes["style"] = CONFIRM_BUTTON_STYLE
+                    +s.confirmationRequestButton
+                }
+            }
+            p { attributes["style"] = "color:#6b7280;font-size:0.9em"; +s.confirmationRequestNote }
+        } } })
+        email.withPlainText(
+            listOf(
+                intro,
+                (listOf(s.confirmationRequestContactHeading) + contact).joinToString("\n"),
+                details.joinToString("\n"),
+                payment,
+                "${s.confirmationRequestButton}: $confirmUrl",
+                s.confirmationRequestNote,
+            ).joinToString("\n\n")
+        )
+        email.sendWithRetry()
+    }) { e: MailException ->
+        raise(EmailError.SendProviderConfirmationFailed(e.fullMessage()))
+    } } }
+
+    override suspend fun sendProviderConfirmationResult(
+        toEmail: String,
+        reservation: Reservation,
+        target: ReservationTarget,
+        confirmation: ProviderConfirmation,
+    ): Either<EmailError.SendProviderConfirmation, Unit> = either { withContext(Dispatchers.IO) { catch({
+        val s = CsEmailStrings
+        val email = setupEmail()
+        email.addTo(toEmail)
+        val term = target.whenLabel()
+        val confirmed = confirmation.state == ProviderConfirmation.State.CONFIRMED
+        email.withSubject(s.confirmationResultSubject(confirmed, target.title, term, reservation.contactName))
+        val parts = buildList {
+            add(s.confirmationResultIntro(confirmed, confirmation.resolvedBy.orEmpty(), confirmation.resolvedByAdmin, target.title, term))
+            if (!confirmed) add(s.confirmationResultDeclinedNote)
+            add(
+                s.confirmationResultContact(
+                    reservation.contactName,
+                    reservation.contactEmail,
+                    reservation.contactPhone?.takeIf { it.isNotBlank() }?.let { PhoneNumber.format(it) },
+                    reservation.seatCount,
+                )
+            )
+            customFieldLines(target, reservation, s).takeIf { it.isNotEmpty() }?.let { add(it.joinToString("\n")) }
+            add(s.paymentStateLine(paymentStateOf(reservation), reservation.unpaidAmount, confirmation.state))
+            reservation.variableSymbol?.let { vs ->
+                add(s.confirmationResultAdminLink("$appBaseUrl/admin/reservations?search=$vs"))
+            }
+        }
+        email.withHTMLText(buildString { appendHTML().html { body { parts.forEach { textParagraphs(it) } } } })
+        email.withPlainText(parts.joinToString("\n\n"))
+        email.sendWithRetry()
+    }) { e: MailException ->
+        raise(EmailError.SendProviderConfirmationFailed(e.fullMessage()))
+    } } }
+
+    private fun contactLines(reservation: Reservation): List<String> = listOfNotNull(
+        reservation.contactName,
+        reservation.contactEmail,
+        reservation.contactPhone?.takeIf { it.isNotBlank() }?.let { PhoneNumber.format(it) },
+    )
 }
 
-class ConsoleEmailService : EmailService, LectorEmailService, WalletEmailService {
+private const val CONFIRM_BUTTON_STYLE =
+    "display:inline-block;background:#f25200;color:#ffffff;text-decoration:none;font-weight:bold;" +
+        "padding:12px 24px;border-radius:8px"
+
+/** Text s prázdnými řádky jako odstavce, jednotlivé řádky zalomené — HTML by je jinak slilo. */
+private fun FlowContent.textParagraphs(text: String) {
+    text.split("\n\n").forEach { paragraph -> textLines(paragraph.split("\n")) }
+}
+
+private fun FlowContent.textLines(lines: List<String>) {
+    if (lines.isEmpty()) return
+    p {
+        lines.forEachIndexed { index, line ->
+            if (index > 0) br
+            +line
+        }
+    }
+}
+
+/**
+ * Vyplněná vlastní pole („Děti: Anička 3 roky“) v pořadí z formuláře. Prázdná
+ * se vynechají — v mailu chůvě by jen překážela.
+ */
+internal fun customFieldLines(target: ReservationTarget, reservation: Reservation, s: EmailStrings): List<String> =
+    target.customFields.mapNotNull { field ->
+        val text = when (val value = reservation.customValues[field.key]) {
+            null -> null
+            is TextValue -> value.value.trim().takeIf { it.isNotEmpty() }
+            is NumberValue -> value.value.let { if (it % 1f == 0f) it.toLong().toString() else it.toString() }
+            is BooleanValue -> if (value.value) s.yes else s.no
+            is TimeRangeValue -> "${value.from.hourMinute}\u2013${value.to.hourMinute}"
+        }
+        text?.let { "${field.label}: $it" }
+    }
+
+class ConsoleEmailService : EmailService, LectorEmailService, WalletEmailService, ProviderConfirmationEmailService {
     override suspend fun sendReservationConfirmation(
         toEmail: String,
         reservation: Reservation,
@@ -889,6 +1044,21 @@ class ConsoleEmailService : EmailService, LectorEmailService, WalletEmailService
 
     override suspend fun sendWaitlistPromotion(toEmail: String, reservation: Reservation, target: ReservationTarget, bankAccount: String, qrCodeImage: ByteArray?, icalBytes: ByteArray): Either<EmailError.SendWaitlistPromotion, Unit> {
         println("📧 [MOCK] Waitlist promotion → $toEmail | ${target.title}")
+        return Unit.right()
+    }
+
+    override suspend fun sendAwaitingProviderConfirmation(reservation: Reservation, target: ReservationTarget): Either<EmailError.SendProviderConfirmation, Unit> {
+        println("📧 [MOCK] Awaiting provider confirmation → ${reservation.contactEmail} | ${target.title}")
+        return Unit.right()
+    }
+
+    override suspend fun sendProviderConfirmationRequest(toEmail: String, reservation: Reservation, target: ReservationTarget, confirmUrl: String): Either<EmailError.SendProviderConfirmation, Unit> {
+        println("📧 [MOCK] Provider confirmation request → $toEmail | ${target.title} | $confirmUrl")
+        return Unit.right()
+    }
+
+    override suspend fun sendProviderConfirmationResult(toEmail: String, reservation: Reservation, target: ReservationTarget, confirmation: ProviderConfirmation): Either<EmailError.SendProviderConfirmation, Unit> {
+        println("📧 [MOCK] Provider confirmation result → $toEmail | ${target.title} | ${confirmation.state}")
         return Unit.right()
     }
 }

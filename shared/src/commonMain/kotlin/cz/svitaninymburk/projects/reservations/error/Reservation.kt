@@ -36,6 +36,9 @@ enum class DuplicateScope {
     /** Uplatnění toho odkazu. */
     @Serializable @SerialName("confirm_claim") sealed interface ConfirmClaim : ReservationError
 
+    /** Stránka chůvy z odkazu v mailu: načtení a potvrzení / odmítnutí rezervace. */
+    @Serializable @SerialName("provider_confirmation") sealed interface ProviderConfirmationLink : ReservationError
+
     @Serializable data object ReservationNotFound : CreateReservation, CancelReservation, Get, GetDetail, ClaimReservation
     @Serializable data object EventInstanceNotFound : GetDetail
     @Serializable data object EventSeriesNotFound : GetDetail
@@ -106,6 +109,8 @@ enum class DuplicateScope {
     @Serializable data object ClaimLinkInvalid : ConfirmClaim
     /** Odkaz je starší, než dokud platí. */
     @Serializable data object ClaimLinkExpired : ConfirmClaim
+    /** Neznámý odkaz pro potvrzení rezervace (překlep, nebo rezervace mezitím zmizela). */
+    @Serializable data object ConfirmationLinkInvalid : ProviderConfirmationLink
 
     /**
      * Na tuto akci už na zadaný e-mail rezervace existuje. Není to chyba, ale dotaz —
@@ -157,6 +162,7 @@ fun ReservationError.localizedMessage(strings: ErrorStrings): String = when (thi
     is ReservationError.ClaimEmailSendFailed -> strings.errorClaimEmailSendFailed(message)
     is ReservationError.ClaimLinkInvalid -> strings.errorClaimLinkInvalid
     is ReservationError.ClaimLinkExpired -> strings.errorClaimLinkExpired
+    is ReservationError.ConfirmationLinkInvalid -> strings.errorConfirmationLinkInvalid
 }
 
 fun DuplicateScope.localizedMessage(strings: ErrorStrings): String = when (this) {

@@ -6,6 +6,7 @@ import cz.svitaninymburk.projects.reservations.error.EmailError
 import cz.svitaninymburk.projects.reservations.i18n.LectorAssignment
 import cz.svitaninymburk.projects.reservations.i18n.LectorTarget
 import cz.svitaninymburk.projects.reservations.reservation.MyReservationListItem
+import cz.svitaninymburk.projects.reservations.reservation.ProviderConfirmation
 import cz.svitaninymburk.projects.reservations.reservation.Reservation
 import cz.svitaninymburk.projects.reservations.reservation.ReservationTarget
 import dev.kilua.rpc.annotations.RpcService
@@ -181,6 +182,34 @@ interface LectorEmailService {
         cancelledLessons: List<LocalDateTime>,
         link: LecturerLink,
     ): Either<EmailError.SendLectorNotice, Unit>
+}
+
+/**
+ * Maily kolem potvrzení rezervace poskytovatelem (hlídání), viz `ProviderConfirmationService`.
+ * Zákazníkovi v jeho jazyce; chůvě a centru česky, stejně jako lektorské maily mimo rezervace.
+ */
+interface ProviderConfirmationEmailService {
+    /** Zákazníkovi: žádost přijata, čeká na potvrzení — bez platebních údajů. */
+    suspend fun sendAwaitingProviderConfirmation(
+        reservation: Reservation,
+        target: ReservationTarget,
+    ): Either<EmailError.SendProviderConfirmation, Unit>
+
+    /** Poskytovateli: podrobnosti, stav platby a odkaz na stránku s potvrzením. */
+    suspend fun sendProviderConfirmationRequest(
+        toEmail: String,
+        reservation: Reservation,
+        target: ReservationTarget,
+        confirmUrl: String,
+    ): Either<EmailError.SendProviderConfirmation, Unit>
+
+    /** Centru: poskytovatel potvrdil (nebo za něj admin), nebo dal „Nemůžu“. */
+    suspend fun sendProviderConfirmationResult(
+        toEmail: String,
+        reservation: Reservation,
+        target: ReservationTarget,
+        confirmation: ProviderConfirmation,
+    ): Either<EmailError.SendProviderConfirmation, Unit>
 }
 
 interface WalletEmailService {

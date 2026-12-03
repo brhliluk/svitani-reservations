@@ -20,6 +20,8 @@ import kotlinx.serialization.Serializable
     @Serializable @SerialName("reservation_claim") sealed interface SendReservationClaim : EmailError
     /** Mail lektorovi mimo rezervace: přiřazení, přesun a zrušení lekce nebo kurzu. */
     @Serializable @SerialName("lector_notice") sealed interface SendLectorNotice : EmailError
+    /** Potvrzování rezervace poskytovatelem (hlídání): čeká na potvrzení, žádost chůvě, výsledek centru. */
+    @Serializable @SerialName("provider_confirmation") sealed interface SendProviderConfirmation : EmailError
 
     @Serializable data class SendReservationConfirmationFailed(val message: String) : SendReservationConfirmation
     @Serializable data class SendCancellationFailed(val message: String) : SendCancellation
@@ -35,6 +37,7 @@ import kotlinx.serialization.Serializable
     @Serializable data class SendWaitlistPromotionFailed(val message: String) : SendWaitlistPromotion
     @Serializable data class SendReservationClaimFailed(val message: String) : SendReservationClaim
     @Serializable data class SendLectorNoticeFailed(val message: String) : SendLectorNotice
+    @Serializable data class SendProviderConfirmationFailed(val message: String) : SendProviderConfirmation
 }
 
 val EmailError.localizedMessage: String get() = when (this) {
@@ -52,4 +55,5 @@ val EmailError.localizedMessage: String get() = when (this) {
     is EmailError.SendWaitlistPromotionFailed -> message
     is EmailError.SendReservationClaimFailed -> message
     is EmailError.SendLectorNoticeFailed -> message
+    is EmailError.SendProviderConfirmationFailed -> message
 }

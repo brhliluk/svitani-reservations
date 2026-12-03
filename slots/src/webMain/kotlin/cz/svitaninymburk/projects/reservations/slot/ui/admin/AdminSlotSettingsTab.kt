@@ -72,7 +72,12 @@ internal fun IComponent.SettingsTab(model: SlotSettingsModel) {
                 onBankTransferChange = { v -> model.edit { it.copy(bankTransfer = v) } },
                 onOnSiteChange = { v -> model.edit { it.copy(onSite = v) } },
             )
-            OwnerEmailsField(form.ownerEmails) { emails -> model.edit { it.copy(ownerEmails = emails) } }
+            OwnerEmailsField(form.ownerEmails, label = s.babysittersLabel, hint = s.babysittersHint) { emails ->
+                model.edit { it.copy(ownerEmails = emails) }
+            }
+            OwnerEmailsField(form.notifyEmails, label = s.notifyEmailsLabel, hint = s.notifyEmailsHint) { emails ->
+                model.edit { it.copy(notifyEmails = emails) }
+            }
         }
 
         div(className = "flex flex-col gap-2") {

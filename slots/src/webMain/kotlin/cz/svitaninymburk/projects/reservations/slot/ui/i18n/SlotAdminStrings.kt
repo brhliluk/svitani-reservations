@@ -104,11 +104,29 @@ interface SlotAdminStrings {
     /** Tlačítko formuláře nové služby — po založení pokračuje na záložku Rozvrh. */
     val continueToSchedule: String
     fun serviceProblem(problem: SlotServiceProblem): String
+    /** Chůvy (pole lektorů u hlídání). */
+    val babysittersLabel: String
+    val babysittersHint: String
+    val notifyEmailsLabel: String
+    val notifyEmailsHint: String
+
+    // Potvrzení chůvou v denním přehledu
+    val awaitingConfirmationBadge: String
+    val declinedBadge: String
+    fun confirmedByBadge(who: String, byAdmin: Boolean): String
+    val confirmForBabysitter: String
+    val confirmedForBabysitter: String
 
     fun error(error: SlotAdminError): String = when (error) {
         SlotAdminError.ServiceNotFound -> serviceNotFound
         is SlotAdminError.InvalidService -> error.problems.joinToString(" ") { serviceProblem(it) }
         is SlotAdminError.InvalidSchedule -> error.problems.joinToString(" ") { scheduleProblem(it) }
+        SlotAdminError.ReservationNotFound -> reservationNotFound
+        SlotAdminError.ReservationNotAwaitingConfirmation -> reservationNotAwaitingConfirmation
+        SlotAdminError.ReservationCancelled -> reservationCancelled
     }
     val serviceNotFound: String
+    val reservationNotFound: String
+    val reservationNotAwaitingConfirmation: String
+    val reservationCancelled: String
 }

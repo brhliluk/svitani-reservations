@@ -1,5 +1,7 @@
 package cz.svitaninymburk.projects.reservations.i18n.cs
 
+import cz.svitaninymburk.projects.reservations.reservation.PaymentState
+import cz.svitaninymburk.projects.reservations.reservation.ProviderConfirmation
 import cz.svitaninymburk.projects.reservations.audit.AuditEventType
 import cz.svitaninymburk.projects.reservations.i18n.AppStrings
 import cz.svitaninymburk.projects.reservations.i18n.CsErrorStrings
@@ -113,6 +115,37 @@ object CsStrings : AppStrings, ErrorStrings by CsErrorStrings {
     override val reservationPaidMessage = "Vše je uhrazeno. Těšíme se na vás!"
     override val reservationFreeMessage = "Tato akce je zdarma. Těšíme se na vás!"
     override val reservationWaitlistedMessage = "Zatím nic neplatíte. Platební údaje pošleme, až se pro vás uvolní místo."
+
+    override val reservationAwaitingProviderTitle = "Čeká na potvrzení"
+    override val reservationAwaitingProviderSubtitle = "Hlídání ještě musí potvrdit chůva"
+    override val reservationAwaitingProviderMessage = "Zatím nic neplaťte. Jakmile chůva potvrdí, pošleme vám e-mail s potvrzením a platebními údaji."
+    override val awaitingProviderStatus = "Čeká na potvrzení"
+
+    override val providerConfirmTitle = "Potvrzení hlídání"
+    override val providerConfirmLoading = "Načítám…"
+    override val providerConfirmParent = "Rodič"
+    override fun providerConfirmSeats(count: Int) = "Počet dětí: $count"
+    override fun providerConfirmPayment(state: PaymentState, amount: String, confirmation: ProviderConfirmation.State) = when (state) {
+        PaymentState.PAID -> "Zaplaceno"
+        PaymentState.AWAITING_TRANSFER -> "Převodem ($amount). " + when (confirmation) {
+            ProviderConfirmation.State.PENDING -> "Platební údaje rodič dostane, až hlídání potvrdíte."
+            ProviderConfirmation.State.CONFIRMED -> "Platební údaje rodič dostal s potvrzením."
+            ProviderConfirmation.State.DECLINED -> "Platební údaje rodič zatím nedostal."
+        }
+        PaymentState.ON_SITE -> "Platí se na místě — vybrat $amount"
+    }
+    override val providerConfirmQuestion = "Můžete hlídat?"
+    override val providerConfirmAccept = "Potvrzuji"
+    override val providerConfirmDecline = "Nemůžu"
+    override val providerConfirmDeclineQuestion = "Opravdu nemůžete? Dáme vědět do centra, rodič zatím nic nedostane."
+    override val providerConfirmDeclineYes = "Ano, nemůžu"
+    override val providerConfirmBack = "Zpět"
+    override val providerConfirmAcceptedByYou = "Potvrzeno, děkujeme. Rodič teď dostane potvrzení s platebními údaji."
+    override val providerConfirmDeclinedByYou = "Díky za odpověď. Dali jsme vědět do centra. Kdyby to nakonec šlo, můžete hlídání ještě potvrdit."
+    override val providerConfirmAcceptedByAdmin = "Hlídání už potvrdilo centrum."
+    override fun providerConfirmAcceptedByOther(email: String) = "Hlídání už je potvrzené ($email)."
+    override fun providerConfirmDeclinedByOther(email: String) = "Z adresy $email přišlo „Nemůžu“. Jestli hlídat můžete, potvrďte to."
+    override val providerConfirmCancelled = "Rezervace byla zrušena, není co potvrzovat."
     override val copied = "Zkopírováno"
 
     // Reservation Statuses
@@ -285,6 +318,8 @@ object CsStrings : AppStrings, ErrorStrings by CsErrorStrings {
         AuditEventType.LECTURER_LINKED -> "Lektor připojil adresu k účtu"
         AuditEventType.RESERVATION_LESSON_OPT_OUT -> "Omluvenka z lekce"
         AuditEventType.RESERVATION_LESSON_OPT_OUT_REVOKED -> "Omluvenka vzata zpět"
+        AuditEventType.RESERVATION_PROVIDER_CONFIRMED -> "Potvrzeno chůvou"
+        AuditEventType.RESERVATION_PROVIDER_DECLINED -> "Chůva nemůže"
         AuditEventType.LESSON_RESCHEDULED -> "Lekce přesunuta"
         AuditEventType.LESSON_CANCELLED -> "Lekce zrušena"
         AuditEventType.EVENT_CANCELLED -> "Akce zrušena"
@@ -323,6 +358,9 @@ object CsStrings : AppStrings, ErrorStrings by CsErrorStrings {
         AuditEventType.EMAIL_WAITLIST_CONFIRMATION -> "E-mail: zápis do pořadníku"
         AuditEventType.EMAIL_WAITLIST_PROMOTION -> "E-mail: posun z pořadníku"
         AuditEventType.EMAIL_RESERVATION_CLAIM -> "E-mail: odkaz na přidání rezervací k účtu"
+        AuditEventType.EMAIL_AWAITING_PROVIDER_CONFIRMATION -> "E-mail: čeká na potvrzení chůvou"
+        AuditEventType.EMAIL_PROVIDER_CONFIRMATION_REQUEST -> "E-mail chůvě: prosba o potvrzení"
+        AuditEventType.EMAIL_PROVIDER_CONFIRMATION_RESULT -> "E-mail centru: odpověď chůvy"
         AuditEventType.EMAIL_LECTOR_RESERVATION -> "E-mail lektorovi: nová rezervace"
         AuditEventType.EMAIL_LECTOR_CANCELLATION -> "E-mail lektorovi: storno"
         AuditEventType.EMAIL_LECTOR_LESSON_OPT_OUT -> "E-mail lektorovi: omluvenka"
@@ -611,7 +649,7 @@ object CsStrings : AppStrings, ErrorStrings by CsErrorStrings {
     override val addReservation = "Přidat rezervaci"
     override val addSubstitute = "Přidat náhradníka"
     override val statusOnSiteBadge = "Na místě"
-    override val statusWaiting = "Čeká"
+    override val statusWaiting = "Nezaplaceno"
     override val paymentMethodCash = "Hotově"
     override val paymentMethodWallet = "Kreditem"
     override val paymentMethodBankTransferAndWallet = "Převodem + kreditem"

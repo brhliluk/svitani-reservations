@@ -13,6 +13,12 @@ import cz.svitaninymburk.projects.reservations.reservation.ReservationTarget
 interface SlotBookingProvider {
     /** null = služba už neexistuje. */
     suspend fun targetFor(reference: Reference.Slot): ReservationTarget.Slot?
+
+    /**
+     * Komu poslat, že poskytovatel rezervaci potvrdil nebo odmítl (u hlídání paní
+     * z centra). Mimo cíl rezervace schválně: ten jde i k zákazníkovi do prohlížeče.
+     */
+    suspend fun notifyEmailsFor(reference: Reference.Slot): List<String> = emptyList()
 }
 
 /**

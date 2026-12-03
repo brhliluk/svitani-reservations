@@ -56,7 +56,7 @@ fun IComponent.EventDefinitionFieldsCard(
                     label(className = "label") { span(className = "label-text font-medium") { +currentStrings.descriptionLabel } }
                     textArea(value = description, className = "textarea textarea-bordered h-24 w-full") { onInput { onDescriptionChange(value ?: "") } }
                 }
-                OwnerEmailsField(ownerEmails, onOwnerEmailsChange)
+                OwnerEmailsField(ownerEmails, onChange = onOwnerEmailsChange)
                 PriceCurrencyField(currentStrings.defaultPriceLabel, price, onChange = onPriceChange)
                 CapacityField(capacity, onCapacityChange)
                 DurationField(currentStrings.defaultDurationLabel, durationHours, durationMinutes, onDurationHoursChange, onDurationMinutesChange)

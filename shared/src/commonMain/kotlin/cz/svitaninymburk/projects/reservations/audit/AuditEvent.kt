@@ -36,6 +36,10 @@ enum class AuditEventType(val category: AuditCategory) {
     RESERVATION_LESSON_OPT_OUT(AuditCategory.RESERVATION),
     /** Admin vzal omluvenku zpět a vrátil účastníka do lekce. */
     RESERVATION_LESSON_OPT_OUT_REVOKED(AuditCategory.RESERVATION),
+    /** Poskytovatel (chůva) rezervaci potvrdil — odkazem z mailu, nebo za něj admin. */
+    RESERVATION_PROVIDER_CONFIRMED(AuditCategory.RESERVATION),
+    /** Chůva dala „Nemůžu“. Rezervace se tím neruší, vyřeší ji admin. */
+    RESERVATION_PROVIDER_DECLINED(AuditCategory.RESERVATION),
     LESSON_RESCHEDULED(AuditCategory.RESERVATION),
     LESSON_CANCELLED(AuditCategory.RESERVATION),
     EVENT_CANCELLED(AuditCategory.RESERVATION),
@@ -89,6 +93,12 @@ enum class AuditEventType(val category: AuditCategory) {
     EMAIL_WAITLIST_CONFIRMATION(AuditCategory.EMAIL),
     EMAIL_WAITLIST_PROMOTION(AuditCategory.EMAIL),
     EMAIL_RESERVATION_CLAIM(AuditCategory.EMAIL),
+    /** Zákazníkovi: rezervace čeká na potvrzení poskytovatelem. */
+    EMAIL_AWAITING_PROVIDER_CONFIRMATION(AuditCategory.EMAIL),
+    /** Poskytovateli (chůvě): žádost o potvrzení s odkazem. */
+    EMAIL_PROVIDER_CONFIRMATION_REQUEST(AuditCategory.EMAIL),
+    /** Centru: poskytovatel rezervaci potvrdil, nebo odmítl. */
+    EMAIL_PROVIDER_CONFIRMATION_RESULT(AuditCategory.EMAIL),
 
     // Maily lektorům
     EMAIL_LECTOR_RESERVATION(AuditCategory.EMAIL),

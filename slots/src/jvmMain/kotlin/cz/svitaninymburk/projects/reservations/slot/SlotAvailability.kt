@@ -54,6 +54,9 @@ class SlotAvailability(
         val steps = day?.segments.orEmpty().filter { it.start >= reference.start && it.end <= reference.end }
         return service.slotTarget(reference.start, reference.end, freeSeats = steps.minOfOrNull { it.free } ?: 0)
     }
+
+    override suspend fun notifyEmailsFor(reference: Reference.Slot): List<String> =
+        services.get(reference.id)?.notifyEmails.orEmpty()
 }
 
 /**

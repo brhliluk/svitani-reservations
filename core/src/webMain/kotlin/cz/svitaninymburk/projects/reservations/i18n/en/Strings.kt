@@ -1,5 +1,7 @@
 package cz.svitaninymburk.projects.reservations.i18n.en
 
+import cz.svitaninymburk.projects.reservations.reservation.PaymentState
+import cz.svitaninymburk.projects.reservations.reservation.ProviderConfirmation
 import cz.svitaninymburk.projects.reservations.audit.AuditEventType
 import cz.svitaninymburk.projects.reservations.i18n.AppStrings
 import cz.svitaninymburk.projects.reservations.util.hourMinute
@@ -108,6 +110,37 @@ object EnStrings : AppStrings {
     override val reservationPaidMessage = "Everything is paid. We look forward to seeing you!"
     override val reservationFreeMessage = "This event is free of charge. We look forward to seeing you!"
     override val reservationWaitlistedMessage = "Nothing to pay yet. We will send the payment details once a spot opens up for you."
+
+    override val reservationAwaitingProviderTitle = "Awaiting confirmation"
+    override val reservationAwaitingProviderSubtitle = "The babysitter still has to confirm"
+    override val reservationAwaitingProviderMessage = "Please don't pay yet. As soon as the babysitter confirms, we will e-mail you the confirmation with payment details."
+    override val awaitingProviderStatus = "Awaiting confirmation"
+
+    override val providerConfirmTitle = "Babysitting confirmation"
+    override val providerConfirmLoading = "Loading…"
+    override val providerConfirmParent = "Parent"
+    override fun providerConfirmSeats(count: Int) = "Number of children: $count"
+    override fun providerConfirmPayment(state: PaymentState, amount: String, confirmation: ProviderConfirmation.State) = when (state) {
+        PaymentState.PAID -> "Paid"
+        PaymentState.AWAITING_TRANSFER -> "Bank transfer ($amount). " + when (confirmation) {
+            ProviderConfirmation.State.PENDING -> "The parent gets the payment details once you confirm."
+            ProviderConfirmation.State.CONFIRMED -> "The parent got the payment details with the confirmation."
+            ProviderConfirmation.State.DECLINED -> "The parent hasn't got the payment details yet."
+        }
+        PaymentState.ON_SITE -> "Paid on site — collect $amount"
+    }
+    override val providerConfirmQuestion = "Can you babysit?"
+    override val providerConfirmAccept = "I confirm"
+    override val providerConfirmDecline = "I can't"
+    override val providerConfirmDeclineQuestion = "Are you sure you can't? We will let the centre know; the parent won't be told anything yet."
+    override val providerConfirmDeclineYes = "Yes, I can't"
+    override val providerConfirmBack = "Back"
+    override val providerConfirmAcceptedByYou = "Confirmed, thank you. The parent will now get the confirmation with payment details."
+    override val providerConfirmDeclinedByYou = "Thanks for letting us know. We have told the centre. If you can make it after all, you can still confirm."
+    override val providerConfirmAcceptedByAdmin = "The centre has already confirmed this booking."
+    override fun providerConfirmAcceptedByOther(email: String) = "This booking is already confirmed ($email)."
+    override fun providerConfirmDeclinedByOther(email: String) = "$email answered “I can't”. If you can babysit, please confirm."
+    override val providerConfirmCancelled = "The booking was cancelled; there is nothing to confirm."
     override val copied = "Copied"
 
     // Reservation Statuses
@@ -280,6 +313,8 @@ object EnStrings : AppStrings {
         AuditEventType.LECTURER_LINKED -> "Lecturer linked address to account"
         AuditEventType.RESERVATION_LESSON_OPT_OUT -> "Lesson opt-out"
         AuditEventType.RESERVATION_LESSON_OPT_OUT_REVOKED -> "Lesson opt-out revoked"
+        AuditEventType.RESERVATION_PROVIDER_CONFIRMED -> "Confirmed by babysitter"
+        AuditEventType.RESERVATION_PROVIDER_DECLINED -> "Babysitter can't make it"
         AuditEventType.LESSON_RESCHEDULED -> "Lesson rescheduled"
         AuditEventType.LESSON_CANCELLED -> "Lesson cancelled"
         AuditEventType.EVENT_CANCELLED -> "Event cancelled"
@@ -318,6 +353,9 @@ object EnStrings : AppStrings {
         AuditEventType.EMAIL_WAITLIST_CONFIRMATION -> "E-mail: waitlist confirmation"
         AuditEventType.EMAIL_WAITLIST_PROMOTION -> "E-mail: waitlist promotion"
         AuditEventType.EMAIL_RESERVATION_CLAIM -> "E-mail: link to add reservations to account"
+        AuditEventType.EMAIL_AWAITING_PROVIDER_CONFIRMATION -> "E-mail: awaiting babysitter confirmation"
+        AuditEventType.EMAIL_PROVIDER_CONFIRMATION_REQUEST -> "Babysitter e-mail: confirmation request"
+        AuditEventType.EMAIL_PROVIDER_CONFIRMATION_RESULT -> "Centre e-mail: babysitter's answer"
         AuditEventType.EMAIL_LECTOR_RESERVATION -> "Lecturer e-mail: new reservation"
         AuditEventType.EMAIL_LECTOR_CANCELLATION -> "Lecturer e-mail: cancellation"
         AuditEventType.EMAIL_LECTOR_LESSON_OPT_OUT -> "Lecturer e-mail: lesson opt-out"
@@ -602,7 +640,7 @@ object EnStrings : AppStrings {
     override val addReservation = "Add reservation"
     override val addSubstitute = "Add substitute"
     override val statusOnSiteBadge = "On-site"
-    override val statusWaiting = "Waiting"
+    override val statusWaiting = "Unpaid"
     override val paymentMethodCash = "Cash"
     override val paymentMethodWallet = "Credit"
     override val paymentMethodBankTransferAndWallet = "Transfer + credit"
@@ -850,6 +888,7 @@ object EnStrings : AppStrings {
     override val errorReservationNotClaimable = "This reservation can no longer be added to an account."
     override val errorNothingToClaim = "We found no reservation under your e-mail that could be added."
     override val errorClaimLinkInvalid = "This link is no longer valid. Try sending yourself a new one."
+    override val errorConfirmationLinkInvalid = "We don't recognise this link. Make sure you copied the whole link from the e-mail, or contact the centre."
     override val errorClaimLinkExpired = "The link has expired. Send yourself a new one."
     override val errorLecturerNotLoggedIn = "Please log in to see your lessons."
     override val errorLecturerEventNotFound = "This lesson doesn't exist or you don't have access to it."

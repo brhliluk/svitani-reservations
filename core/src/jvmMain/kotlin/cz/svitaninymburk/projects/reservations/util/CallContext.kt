@@ -14,4 +14,8 @@ suspend fun currentCall(): ApplicationCall? = CallContextLocal.get()
 suspend fun isAdminCall(): Boolean =
     currentCall()?.principal<JWTPrincipal>()?.payload?.getClaim("role")?.asString() == User.Role.ADMIN.name
 
+/** E-mail přihlášeného z JWT; bez přihlášení null. */
+suspend fun currentCallerEmail(): String? =
+    currentCall()?.principal<JWTPrincipal>()?.payload?.getClaim("email")?.asString()?.takeIf { it.isNotBlank() }
+
 fun ApplicationCall.asContextElement() = CallContextLocal.asContextElement(value = this)

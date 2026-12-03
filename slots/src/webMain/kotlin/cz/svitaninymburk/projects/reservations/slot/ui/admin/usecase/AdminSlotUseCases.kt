@@ -1,5 +1,6 @@
 package cz.svitaninymburk.projects.reservations.slot.ui.admin.usecase
 
+import cz.svitaninymburk.projects.reservations.reservation.ProviderConfirmation
 import arrow.core.Either
 import cz.svitaninymburk.projects.reservations.audit.AuditCategory
 import cz.svitaninymburk.projects.reservations.service.AdminServiceInterface
@@ -54,12 +55,17 @@ data class SlotServiceForm(
     val bankTransfer: Boolean = true,
     val onSite: Boolean = true,
     val ownerEmails: List<String> = listOf(""),
+    val notifyEmails: List<String> = listOf(""),
     val customFields: List<CustomFieldDefinition> = emptyList(),
     val isPublished: Boolean = false,
 )
 
-/** Formulář nové služby s poli, která hlídání skoro vždy potřebuje. */
-fun newServiceForm(childrenFieldLabel: String, noteFieldLabel: String) = SlotServiceForm(
+/**
+ * Formulář nové služby s poli, která hlídání skoro vždy potřebuje. Oznámení o potvrzení
+ * chodí tomu, kdo službu zakládá ([creatorEmail]), dokud to nezmění.
+ */
+fun newServiceForm(childrenFieldLabel: String, noteFieldLabel: String, creatorEmail: String? = null) = SlotServiceForm(
+    notifyEmails = listOf(creatorEmail.orEmpty()),
     customFields = listOf(
         TextFieldDefinition(key = "children", label = childrenFieldLabel, isRequired = true, isMultiline = true),
         TextFieldDefinition(key = "note", label = noteFieldLabel, isMultiline = true),
@@ -80,6 +86,7 @@ fun formOf(service: SlotService) = SlotServiceForm(
     bankTransfer = PaymentType.BANK_TRANSFER in service.allowedPaymentTypes,
     onSite = PaymentType.ON_SITE in service.allowedPaymentTypes,
     ownerEmails = service.ownerEmails.ifEmpty { listOf("") },
+    notifyEmails = service.notifyEmails.ifEmpty { listOf("") },
     customFields = service.customFields,
     isPublished = service.isPublished,
 )
@@ -100,6 +107,7 @@ fun SlotServiceForm.toService(id: Uuid): SlotService = SlotService(
     },
     customFields = customFields,
     ownerEmails = ownerEmails.map { it.trim() }.filter { it.isNotEmpty() },
+    notifyEmails = notifyEmails.map { it.trim() }.filter { it.isNotEmpty() },
     reservationDeadline = deadlineHours.takeIf { it > 0 }?.hours,
     bookingHorizon = horizonDays.days,
     isPublished = isPublished,
@@ -232,6 +240,21 @@ fun reservationTimeLabel(row: SlotReservationRow): String = "${row.start.time.ho
 
 fun dayChildrenTotal(rows: List<SlotReservationRow>): Int = rows.sumOf { it.seatCount }
 
+/** Štítek potvrzení chůvou v denním přehledu. */
+enum class ConfirmationBadge { AWAITING, DECLINED, CONFIRMED }
+
+/** null = rezervace potvrzení nevyžaduje (služba bez chůvy, starší rezervace). */
+fun confirmationBadgeOf(row: SlotReservationRow): ConfirmationBadge? = when (row.providerConfirmation?.state) {
+    null -> null
+    ProviderConfirmation.State.PENDING -> ConfirmationBadge.AWAITING
+    ProviderConfirmation.State.DECLINED -> ConfirmationBadge.DECLINED
+    ProviderConfirmation.State.CONFIRMED -> ConfirmationBadge.CONFIRMED
+}
+
+/** „Potvrdit za chůvu“ jde, dokud chůva nepotvrdila — i po „Nemůžu“. */
+fun canConfirmForBabysitter(row: SlotReservationRow): Boolean =
+    confirmationBadgeOf(row).let { it == ConfirmationBadge.AWAITING || it == ConfirmationBadge.DECLINED }
+
 /**
  * Proklik do admin přehledu rezervací s vyhledanou rezervací. Hledá se podle VS,
  * rezervace bez VS (zdarma, na místě) podle e-mailu.
@@ -284,4 +307,5 @@ class SlotAdminMutations(private val rpc: SlotAdminServiceInterface) {
     suspend fun delete(id: Uuid, refund: Boolean) = rpc.deleteService(id, refund)
     suspend fun saveSchedule(id: Uuid, rules: List<AvailabilityRule>, exceptions: List<AvailabilityException>) =
         rpc.saveSchedule(id, rules, exceptions)
+    suspend fun confirmReservation(reservationId: Uuid) = rpc.confirmReservation(reservationId)
 }

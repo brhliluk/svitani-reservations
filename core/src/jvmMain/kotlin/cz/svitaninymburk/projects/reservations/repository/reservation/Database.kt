@@ -3,6 +3,7 @@ package cz.svitaninymburk.projects.reservations.repository.reservation
 import org.jetbrains.exposed.v1.core.Op
 import cz.svitaninymburk.projects.reservations.reservation.ReservationKind
 import cz.svitaninymburk.projects.reservations.repository.event.INACTIVE_RESERVATION_STATUSES
+import cz.svitaninymburk.projects.reservations.reservation.ProviderConfirmation
 import cz.svitaninymburk.projects.reservations.reservation.Reservation
 import cz.svitaninymburk.projects.reservations.reservation.Reference
 import cz.svitaninymburk.projects.reservations.reservation.PaymentType
@@ -64,6 +65,17 @@ object ReservationsTable : Table("reservations") {
     /** Rezervovaný úsek u rezervace časového úseku (hlídání); u akcí a kurzů prázdné. */
     val slotStart = datetime("slot_start").nullable()
     val slotEnd = datetime("slot_end").nullable()
+
+    /**
+     * Potvrzení poskytovatelem (hlídání), viz [ProviderConfirmation]. Prázdný stav =
+     * potvrzení se nevyžaduje. [save] tyhle sloupce mění jen při vzniku — rozhodnutí
+     * zapisuje úzký [ReservationRepository.resolveProviderConfirmation], aby ho starší
+     * paměťová kopie (třeba ze spárování platby) nepřepsala zpátky na „čeká“.
+     */
+    val confirmationState = enumerationByName("confirmation_state", 20, ProviderConfirmation.State::class).nullable()
+    val confirmationResolvedAt = timestamp("confirmation_resolved_at").nullable()
+    val confirmationResolvedBy = varchar("confirmation_resolved_by", 255).nullable()
+    val confirmationResolvedByAdmin = bool("confirmation_resolved_by_admin").nullable()
 
     override val primaryKey = PrimaryKey(id)
 }
@@ -128,9 +140,30 @@ class ExposedReservationRepository : ReservationRepository {
                 // Jen při vzniku: je to snímek a kopie rezervace poskládaná bez něj
                 // by ho při save() přepsala na null.
                 row[lessonShare] = reservation.lessonShare
+                reservation.providerConfirmation?.let { confirmation ->
+                    row[confirmationState] = confirmation.state
+                    row[confirmationResolvedAt] = confirmation.resolvedAt
+                    row[confirmationResolvedBy] = confirmation.resolvedBy
+                    row[confirmationResolvedByAdmin] = confirmation.resolvedByAdmin
+                }
             }
         }
         reservation
+    }
+
+    override suspend fun resolveProviderConfirmation(
+        id: Uuid,
+        resolution: ProviderConfirmation,
+        allowedFrom: Set<ProviderConfirmation.State>,
+    ): Boolean = dbQuery {
+        ReservationsTable.update({
+            (ReservationsTable.id eq id) and (ReservationsTable.confirmationState inList allowedFrom)
+        }) { row ->
+            row[confirmationState] = resolution.state
+            row[confirmationResolvedAt] = resolution.resolvedAt
+            row[confirmationResolvedBy] = resolution.resolvedBy
+            row[confirmationResolvedByAdmin] = resolution.resolvedByAdmin
+        } > 0
     }
 
     override suspend fun findById(id: Uuid): Reservation? = dbQuery {
@@ -332,5 +365,13 @@ fun ResultRow.toReservation(): Reservation {
         walletId = this[ReservationsTable.walletId],
         walletDeductedAmount = this[ReservationsTable.walletDeductedAmount],
         lessonShare = this[ReservationsTable.lessonShare],
+        providerConfirmation = this[ReservationsTable.confirmationState]?.let { state ->
+            ProviderConfirmation(
+                state = state,
+                resolvedAt = this[ReservationsTable.confirmationResolvedAt],
+                resolvedBy = this[ReservationsTable.confirmationResolvedBy],
+                resolvedByAdmin = this[ReservationsTable.confirmationResolvedByAdmin] ?: false,
+            )
+        },
     )
 }

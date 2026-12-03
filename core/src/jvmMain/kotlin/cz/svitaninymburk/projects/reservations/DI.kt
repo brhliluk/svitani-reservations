@@ -28,6 +28,8 @@ import cz.svitaninymburk.projects.reservations.repository.event.SeriesAwareEvent
 import cz.svitaninymburk.projects.reservations.repository.event.SeriesLessonLoad
 import cz.svitaninymburk.projects.reservations.repository.reservation.ExposedReservationRepository
 import cz.svitaninymburk.projects.reservations.repository.reservation.ExposedSeriesLessonOptOutRepository
+import cz.svitaninymburk.projects.reservations.repository.confirmation.ExposedProviderConfirmationTokenRepository
+import cz.svitaninymburk.projects.reservations.repository.confirmation.ProviderConfirmationTokenRepository
 import cz.svitaninymburk.projects.reservations.repository.claim.ExposedReservationClaimTokenRepository
 import cz.svitaninymburk.projects.reservations.repository.claim.ReservationClaimTokenRepository
 import cz.svitaninymburk.projects.reservations.repository.lecturer.ExposedLecturerRepository
@@ -147,8 +149,8 @@ val appModule = module {
             eventSeriesRepository = get(),
             targetResolver = get(),
         )
-        AuditingEmailService(gmail, gmail, gmail, audit = get())
-    } binds arrayOf(EmailService::class, LectorEmailService::class, WalletEmailService::class)
+        AuditingEmailService(gmail, gmail, gmail, audit = get(), confirmationDelegate = gmail)
+    } binds arrayOf(EmailService::class, LectorEmailService::class, WalletEmailService::class, ProviderConfirmationEmailService::class)
     single { QrCodeService() }
     single { BackendQrCodeGenerator(get(), get()) } bind QrCodeGeneratorService::class
     single { WaitlistPromoter(get(), get(), get(), get(), get(), appBaseUrl = System.getenv("APP_BASE_URL") ?: "https://rezervace.svitaninymburk.cz", audit = get(), emailDispatcher = get(), targetResolver = get()) }
@@ -166,7 +168,22 @@ val appModule = module {
             targetResolver = get(),
         )
     }
-    single { ReservationService(get(), get(), get(), get(), get(), get(), get(), get(), appBaseUrl = System.getenv("APP_BASE_URL") ?: "https://rezervace.svitaninymburk.cz", seriesLessonOptOutRepository = get(), walletService = get(), walletEmailService = get(), appSettingsProvider = get(), userRepository = get(), emailDispatcher = get(), audit = get(), refundService = get(), waitlistPromoter = get(), claimService = get(), targetResolver = get(), lecturerNotifier = get()) } bind ReservationServiceInterface::class
+    single { ReservationService(get(), get(), get(), get(), get(), get(), get(), get(), appBaseUrl = System.getenv("APP_BASE_URL") ?: "https://rezervace.svitaninymburk.cz", seriesLessonOptOutRepository = get(), walletService = get(), walletEmailService = get(), appSettingsProvider = get(), userRepository = get(), emailDispatcher = get(), audit = get(), refundService = get(), waitlistPromoter = get(), claimService = get(), targetResolver = get(), lecturerNotifier = get(), providerConfirmations = get()) } bind ReservationServiceInterface::class
+    single<ProviderConfirmationTokenRepository> { ExposedProviderConfirmationTokenRepository() }
+    single {
+        ProviderConfirmationService(
+            reservationRepository = get(),
+            tokenRepository = get(),
+            targetResolver = get(),
+            emailService = get(),
+            confirmationEmails = get(),
+            qrCodeService = get(),
+            appBaseUrl = System.getenv("APP_BASE_URL") ?: "https://rezervace.svitaninymburk.cz",
+            slotBookingProvider = getOrNull<SlotBookingProvider>(),
+            emailDispatcher = get(),
+            audit = get(),
+        )
+    }
     single { AuthenticatedReservationService(get(), get(), get(), get(), get(), claimService = get(), targetResolver = get()) } bind AuthenticatedReservationServiceInterface::class
     single { LessonOptOutRefunds(get(), get(), get(), get()) }
     single { PaymentPairingService(get(), get(), get(), get(), get(), get(), get(), get(), get(), lessonOptOutRefunds = get(), targetResolver = get()) }

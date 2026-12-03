@@ -2,6 +2,7 @@ package cz.svitaninymburk.projects.reservations.repository.reservation
 
 import cz.svitaninymburk.projects.reservations.reservation.ReservationKind
 import cz.svitaninymburk.projects.reservations.repository.event.INACTIVE_RESERVATION_STATUSES
+import cz.svitaninymburk.projects.reservations.reservation.ProviderConfirmation
 import cz.svitaninymburk.projects.reservations.reservation.Reference
 import cz.svitaninymburk.projects.reservations.reservation.Reservation
 import cz.svitaninymburk.projects.reservations.reservation.SeriesLessonOptOut
@@ -13,11 +14,14 @@ import kotlin.uuid.Uuid
 class InMemoryReservationRepository : ReservationRepository {
     private val reservations = ConcurrentHashMap<Uuid, Reservation>()
 
-    override suspend fun save(reservation: Reservation): Reservation {
+    override suspend fun save(reservation: Reservation): Reservation = synchronized(reservations) {
         val id = reservation.id
-        val newRes = reservation.copy(id = id)
-        reservations[id] = newRes
-        return newRes
+        // Stejně jako v databázi: potvrzení poskytovatelem se zapisuje jen při vzniku,
+        // pak už jen přes resolveProviderConfirmation — starší kopie ho nepřepíše.
+        val existing = reservations[id]
+        val stored = if (existing != null) reservation.copy(providerConfirmation = existing.providerConfirmation) else reservation
+        reservations[id] = stored
+        reservation
     }
 
     override suspend fun findById(id: Uuid): Reservation? = reservations[id]
@@ -108,6 +112,17 @@ class InMemoryReservationRepository : ReservationRepository {
         if (reservation.registeredUserId != null) return false
         reservations[id] = reservation.copy(registeredUserId = userId)
         return true
+    }
+
+    override suspend fun resolveProviderConfirmation(
+        id: Uuid,
+        resolution: ProviderConfirmation,
+        allowedFrom: Set<ProviderConfirmation.State>,
+    ): Boolean = synchronized(reservations) {
+        val reservation = reservations[id] ?: return false
+        if (reservation.providerConfirmation?.state !in allowedFrom) return false
+        reservations[id] = reservation.copy(providerConfirmation = resolution)
+        true
     }
 }
 
