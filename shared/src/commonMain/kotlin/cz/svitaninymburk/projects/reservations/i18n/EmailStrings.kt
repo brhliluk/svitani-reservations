@@ -348,7 +348,7 @@ object CsEmailStrings : EmailStrings {
     override val awaitingConfirmationHeading = "Děkujeme, žádost jsme přijali"
     override fun awaitingConfirmationBody(contactName: String, title: String, term: String, seatCount: Int, totalPrice: Double) =
         "Dobrý den $contactName,\n\nvaši žádost ($title, $term) jsme přijali. Teď ji ještě musí potvrdit chůva. " +
-            "Jakmile potvrdí, pošleme vám e-mail s potvrzením a platebními údaji. Do té doby prosím s hlídáním nepočítejte jako s jistým a nic neplaťte.\n\n" +
+            "Jakmile potvrdí, pošleme vám e-mail s potvrzením a platebními údaji.\n\n" +
             "Počet dětí: $seatCount\nCena: ${if (isFreePrice(totalPrice)) "zdarma" else "${formatEmailAmount(totalPrice)} Kč"}"
     override fun paymentStateLine(state: PaymentState, unpaidAmount: Double, confirmation: ProviderConfirmation.State) = when (state) {
         PaymentState.PAID -> "Platba: zaplaceno"
@@ -553,7 +553,7 @@ object EnEmailStrings : EmailStrings {
     override val awaitingConfirmationHeading = "Thank you, we have received your request"
     override fun awaitingConfirmationBody(contactName: String, title: String, term: String, seatCount: Int, totalPrice: Double) =
         "Hello $contactName,\n\nwe have received your request ($title, $term). The babysitter still has to confirm it. " +
-            "As soon as they do, we will send you a confirmation with payment details. Until then, please don't treat the booking as certain and don't pay anything yet.\n\n" +
+            "As soon as they do, we will send you a confirmation with payment details.\n\n" +
             "Number of children: $seatCount\nPrice: ${if (isFreePrice(totalPrice)) "free" else "${formatEmailAmount(totalPrice)} CZK"}"
     override fun paymentStateLine(state: PaymentState, unpaidAmount: Double, confirmation: ProviderConfirmation.State) = when (state) {
         PaymentState.PAID -> "Payment: paid"
