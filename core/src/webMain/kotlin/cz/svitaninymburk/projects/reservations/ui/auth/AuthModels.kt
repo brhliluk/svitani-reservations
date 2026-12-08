@@ -163,7 +163,7 @@ class ResetPasswordModel(
 
 // --- Builders ---
 
-private fun IComponent.authMutations() = AuthMutations(getService<AuthServiceInterface>(RpcSerializersModules))
+private fun IComponent.authMutations() = AuthMutations(getService<AuthServiceInterface>(serializersModules = RpcSerializersModules))
 
 fun IComponent.buildLoginModel(scope: CoroutineScope) = LoginModel(scope, authMutations())
 
@@ -176,5 +176,5 @@ fun IComponent.buildResetPasswordModel(scope: CoroutineScope, token: String) =
 
 fun IComponent.buildChangePasswordModel(scope: CoroutineScope) = ChangePasswordModel(
     scope,
-    UserPasswordMutations(getService<UserServiceInterface>(RpcSerializersModules)),
+    UserPasswordMutations(getService<UserServiceInterface>(serializersModules = RpcSerializersModules)),
 )

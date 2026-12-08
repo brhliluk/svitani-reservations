@@ -59,4 +59,4 @@ class ClaimReservationsModel(
 }
 
 fun IComponent.buildClaimReservationsModel(scope: CoroutineScope, token: String) =
-    ClaimReservationsModel(scope, token, getService<ReservationServiceInterface>(RpcSerializersModules))
+    ClaimReservationsModel(scope, token, getService<ReservationServiceInterface>(serializersModules = RpcSerializersModules))

@@ -128,7 +128,7 @@ class AdminSettingsModel(
 }
 
 fun IComponent.buildAdminSettingsModel(scope: CoroutineScope): AdminSettingsModel {
-    val settings = getService<AppSettingsServiceInterface>(RpcSerializersModules)
+    val settings = getService<AppSettingsServiceInterface>(serializersModules = RpcSerializersModules)
     return AdminSettingsModel(
         scope = scope,
         queries = AdminSettingsQueries(settings),

@@ -55,6 +55,6 @@ class CourseLessonsModel(
 }
 
 fun IComponent.buildCourseLessonsModel(scope: CoroutineScope, seriesId: Uuid): CourseLessonsModel {
-    val event = getService<EventServiceInterface>(RpcSerializersModules)
+    val event = getService<EventServiceInterface>(serializersModules = RpcSerializersModules)
     return CourseLessonsModel(scope, CourseLessonsQueries(event, seriesId))
 }

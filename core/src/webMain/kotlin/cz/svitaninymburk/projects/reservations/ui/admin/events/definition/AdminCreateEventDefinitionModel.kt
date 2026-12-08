@@ -88,7 +88,7 @@ fun IComponent.buildAdminCreateEventDefinitionModel(
     router: Router,
     currentUser: User,
 ): AdminCreateEventDefinitionModel {
-    val admin = getService<AdminServiceInterface>(RpcSerializersModules)
+    val admin = getService<AdminServiceInterface>(serializersModules = RpcSerializersModules)
     return AdminCreateEventDefinitionModel(
         scope = scope,
         mutations = EventDefinitionMutations(admin),

@@ -93,7 +93,7 @@ class LessonOptOutModel(
 }
 
 fun IComponent.buildLessonOptOutModel(scope: CoroutineScope, reservationId: Uuid): LessonOptOutModel {
-    val service = getService<ReservationServiceInterface>(RpcSerializersModules)
+    val service = getService<ReservationServiceInterface>(serializersModules = RpcSerializersModules)
     return LessonOptOutModel(
         scope = scope,
         reservationId = reservationId,

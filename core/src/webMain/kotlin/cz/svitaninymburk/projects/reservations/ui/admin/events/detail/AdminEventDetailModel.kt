@@ -429,9 +429,9 @@ fun IComponent.buildAdminEventDetailModel(
     eventId: String,
     isSeries: Boolean,
 ): AdminEventDetailModel {
-    val admin = getService<AdminServiceInterface>(RpcSerializersModules)
-    val reservation = getService<ReservationServiceInterface>(RpcSerializersModules)
-    val event = getService<EventServiceInterface>(RpcSerializersModules)
+    val admin = getService<AdminServiceInterface>(serializersModules = RpcSerializersModules)
+    val reservation = getService<ReservationServiceInterface>(serializersModules = RpcSerializersModules)
+    val event = getService<EventServiceInterface>(serializersModules = RpcSerializersModules)
     return AdminEventDetailModel(
         scope = scope,
         queries = EventDetailQueries(admin),

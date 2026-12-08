@@ -179,7 +179,7 @@ fun IComponent.buildAdminEditEventInstanceModel(
     scope: CoroutineScope,
     id: String,
 ): AdminEditEventInstanceModel {
-    val admin = getService<AdminServiceInterface>(RpcSerializersModules)
+    val admin = getService<AdminServiceInterface>(serializersModules = RpcSerializersModules)
     return AdminEditEventInstanceModel(
         scope = scope,
         queries = EventInstanceEditQueries(admin),

@@ -121,7 +121,7 @@ class SeriesLessonOptOutServiceTest {
         title = "Test Lesson",
         description = "",
         startDateTime = startDateTime,
-        endDateTime = startDateTime.let { LocalDateTime(it.year, it.month, it.dayOfMonth, it.hour + 1, 0) },
+        endDateTime = startDateTime.let { LocalDateTime(it.year, it.month, it.day, it.hour + 1, 0) },
         price = 100.0,
         capacity = 10,
         occupiedSpots = 1,

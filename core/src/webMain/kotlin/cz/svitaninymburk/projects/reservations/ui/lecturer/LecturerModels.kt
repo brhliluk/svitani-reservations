@@ -105,7 +105,7 @@ class LecturerInviteModel(
     }
 }
 
-fun IComponent.lecturerQueries() = LecturerQueries(getService<LecturerServiceInterface>(RpcSerializersModules))
+fun IComponent.lecturerQueries() = LecturerQueries(getService<LecturerServiceInterface>(serializersModules = RpcSerializersModules))
 
 fun IComponent.buildLecturerEventsModel(scope: CoroutineScope) = LecturerEventsModel(scope, lecturerQueries())
 
@@ -113,4 +113,4 @@ fun IComponent.buildLecturerInviteModel(
     scope: CoroutineScope,
     token: String,
     onLinked: (LecturerLinkResult) -> Unit,
-) = LecturerInviteModel(scope, token, LecturerMutations(getService<LecturerServiceInterface>(RpcSerializersModules)), onLinked)
+) = LecturerInviteModel(scope, token, LecturerMutations(getService<LecturerServiceInterface>(serializersModules = RpcSerializersModules)), onLinked)

@@ -202,8 +202,8 @@ fun IComponent.buildAdminCreateEventInstanceModel(
     currentUserEmail: String,
     preselectedDefinitionId: String?,
 ): AdminCreateEventInstanceModel {
-    val event = getService<EventServiceInterface>(RpcSerializersModules)
-    val authEvent = getService<AuthenticatedEventServiceInterface>(RpcSerializersModules)
+    val event = getService<EventServiceInterface>(serializersModules = RpcSerializersModules)
+    val authEvent = getService<AuthenticatedEventServiceInterface>(serializersModules = RpcSerializersModules)
     return AdminCreateEventInstanceModel(
         scope = scope,
         queries = EventInstanceCreateQueries(event),

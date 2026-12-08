@@ -99,8 +99,8 @@ fun IComponent.buildAdminWalletsModel(
     router: Router,
     preselectCode: String? = null,
 ): AdminWalletsModel {
-    val admin = getService<AdminServiceInterface>(RpcSerializersModules)
-    val settings = getService<AppSettingsServiceInterface>(RpcSerializersModules)
+    val admin = getService<AdminServiceInterface>(serializersModules = RpcSerializersModules)
+    val settings = getService<AppSettingsServiceInterface>(serializersModules = RpcSerializersModules)
     return AdminWalletsModel(
         scope = scope,
         queries = AdminWalletsQueries(admin, settings),

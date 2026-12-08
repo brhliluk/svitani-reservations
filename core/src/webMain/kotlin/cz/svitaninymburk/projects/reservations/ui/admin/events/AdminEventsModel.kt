@@ -147,7 +147,7 @@ class AdminEventsModel(
 }
 
 fun IComponent.buildAdminEventsModel(scope: CoroutineScope): AdminEventsModel {
-    val admin = getService<AdminServiceInterface>(RpcSerializersModules)
+    val admin = getService<AdminServiceInterface>(serializersModules = RpcSerializersModules)
     return AdminEventsModel(
         scope = scope,
         queries = AdminEventsQueries(admin),

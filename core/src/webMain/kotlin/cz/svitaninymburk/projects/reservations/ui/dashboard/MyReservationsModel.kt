@@ -98,7 +98,7 @@ class ReservationCardModel(
 }
 
 fun IComponent.buildMyReservationsModel(scope: CoroutineScope, userId: Uuid): MyReservationsModel {
-    val authenticated = getService<AuthenticatedReservationServiceInterface>(RpcSerializersModules)
+    val authenticated = getService<AuthenticatedReservationServiceInterface>(serializersModules = RpcSerializersModules)
     return MyReservationsModel(
         scope = scope,
         queries = MyReservationsQueries(authenticated),
@@ -111,7 +111,7 @@ fun IComponent.buildReservationCardModel(
     reservationId: Uuid,
     isSeries: Boolean,
 ): ReservationCardModel {
-    val reservations = getService<ReservationServiceInterface>(RpcSerializersModules)
+    val reservations = getService<ReservationServiceInterface>(serializersModules = RpcSerializersModules)
     return ReservationCardModel(
         scope = scope,
         queries = SeriesLessonsQueries(reservations),

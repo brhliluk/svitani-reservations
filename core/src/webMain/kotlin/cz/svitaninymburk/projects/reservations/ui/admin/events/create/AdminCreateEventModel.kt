@@ -329,7 +329,7 @@ fun IComponent.buildAdminCreateEventModel(
     router: Router,
     currentUserEmail: String,
 ): AdminCreateEventModel {
-    val admin = getService<AdminServiceInterface>(RpcSerializersModules)
+    val admin = getService<AdminServiceInterface>(serializersModules = RpcSerializersModules)
     return AdminCreateEventModel(
         scope = scope,
         mutations = EventCreateMutations(admin),

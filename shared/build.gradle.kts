@@ -17,7 +17,7 @@ kotlin {
     }
 
     jvm()
-    js(IR) {
+    js {
         browser()
     }
     wasmJs {
@@ -27,7 +27,7 @@ kotlin {
     applyDefaultHierarchyTemplate()
 
     sourceSets {
-        val commonMain by getting {
+        commonMain {
             dependencies {
                 implementation(libs.kotlinx.datetime)
                 implementation(libs.kotlinx.serialization.json)

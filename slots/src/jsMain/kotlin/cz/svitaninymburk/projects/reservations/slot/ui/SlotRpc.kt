@@ -6,6 +6,6 @@ import cz.svitaninymburk.projects.reservations.slot.SlotAdminServiceInterfaceImp
 import cz.svitaninymburk.projects.reservations.slot.SlotServiceInterface
 import cz.svitaninymburk.projects.reservations.slot.SlotServiceInterfaceImpl
 
-actual fun slotService(): SlotServiceInterface = SlotServiceInterfaceImpl(RpcSerializersModules)
+actual fun slotService(): SlotServiceInterface = SlotServiceInterfaceImpl(serializersModules = RpcSerializersModules)
 
-actual fun slotAdminService(): SlotAdminServiceInterface = SlotAdminServiceInterfaceImpl(RpcSerializersModules)
+actual fun slotAdminService(): SlotAdminServiceInterface = SlotAdminServiceInterfaceImpl(serializersModules = RpcSerializersModules)

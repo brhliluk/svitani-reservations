@@ -79,8 +79,8 @@ class AdminWalletDetailModel(
 }
 
 fun IComponent.buildAdminWalletDetailModel(scope: CoroutineScope, wallet: Wallet): AdminWalletDetailModel {
-    val admin = getService<AdminServiceInterface>(RpcSerializersModules)
-    val settings = getService<AppSettingsServiceInterface>(RpcSerializersModules)
+    val admin = getService<AdminServiceInterface>(serializersModules = RpcSerializersModules)
+    val settings = getService<AppSettingsServiceInterface>(serializersModules = RpcSerializersModules)
     return AdminWalletDetailModel(
         scope = scope,
         queries = AdminWalletsQueries(admin, settings),

@@ -125,7 +125,7 @@ fun IComponent.buildAdminEditEventDefinitionModel(
     router: Router,
     id: String,
 ): AdminEditEventDefinitionModel {
-    val admin = getService<AdminServiceInterface>(RpcSerializersModules)
+    val admin = getService<AdminServiceInterface>(serializersModules = RpcSerializersModules)
     return AdminEditEventDefinitionModel(
         scope = scope,
         queries = EventDefinitionQueries(admin),

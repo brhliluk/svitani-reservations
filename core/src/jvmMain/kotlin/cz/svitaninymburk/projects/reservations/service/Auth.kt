@@ -152,7 +152,6 @@ class AuthService(
                 expires = GMTDate.START
             )
         )
-        Unit
     }
 
     override suspend fun getCurrentUser(): Either<AuthError.GetCurrentUser, User> = either {

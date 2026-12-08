@@ -165,8 +165,8 @@ class AdminReservationsModel(
 }
 
 fun IComponent.buildAdminReservationsModel(scope: CoroutineScope, initialSearch: String? = null): AdminReservationsModel {
-    val admin = getService<AdminServiceInterface>(RpcSerializersModules)
-    val reservation = getService<ReservationServiceInterface>(RpcSerializersModules)
+    val admin = getService<AdminServiceInterface>(serializersModules = RpcSerializersModules)
+    val reservation = getService<ReservationServiceInterface>(serializersModules = RpcSerializersModules)
     return AdminReservationsModel(
         scope = scope,
         queries = AdminReservationsQueries(admin),

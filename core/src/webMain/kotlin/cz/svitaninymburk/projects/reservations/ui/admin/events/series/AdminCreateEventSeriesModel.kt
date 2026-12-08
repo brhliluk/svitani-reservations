@@ -257,8 +257,8 @@ fun IComponent.buildAdminCreateEventSeriesModel(
     currentUserEmail: String,
     preselectedDefinitionId: String?,
 ): AdminCreateEventSeriesModel {
-    val event = getService<EventServiceInterface>(RpcSerializersModules)
-    val admin = getService<AdminServiceInterface>(RpcSerializersModules)
+    val event = getService<EventServiceInterface>(serializersModules = RpcSerializersModules)
+    val admin = getService<AdminServiceInterface>(serializersModules = RpcSerializersModules)
     return AdminCreateEventSeriesModel(
         scope = scope,
         queries = EventSeriesCreateQueries(event),

@@ -70,7 +70,6 @@ open class UserService(
         ensure(hashingService.verify(oldPassword, user.passwordHash)) { UserError.WrongOldPassword }
         val newHash = hashingService.generateSaltedHash(newPassword)
         userRepository.update(user.id, user.copy(passwordHash = newHash))
-        Unit
     }
 }
 

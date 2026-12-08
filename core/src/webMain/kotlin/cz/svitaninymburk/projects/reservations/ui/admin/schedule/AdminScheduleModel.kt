@@ -61,6 +61,6 @@ class AdminScheduleModel(
 }
 
 fun IComponent.buildAdminScheduleModel(scope: CoroutineScope): AdminScheduleModel {
-    val admin = getService<AdminServiceInterface>(RpcSerializersModules)
+    val admin = getService<AdminServiceInterface>(serializersModules = RpcSerializersModules)
     return AdminScheduleModel(scope = scope, queries = AdminScheduleQueries(admin))
 }

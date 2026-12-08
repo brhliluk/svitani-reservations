@@ -103,4 +103,4 @@ class ProviderConfirmationModel(
 }
 
 fun IComponent.buildProviderConfirmationModel(scope: CoroutineScope, token: String) =
-    ProviderConfirmationModel(scope, token, getService<ReservationServiceInterface>(RpcSerializersModules))
+    ProviderConfirmationModel(scope, token, getService<ReservationServiceInterface>(serializersModules = RpcSerializersModules))

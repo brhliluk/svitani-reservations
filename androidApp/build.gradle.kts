@@ -26,7 +26,6 @@ android {
 
     kotlin {
         compilerOptions.freeCompilerArgs.addAll(
-            "-opt-in=kotlin.uuid.ExperimentalUuidApi",
             "-opt-in=androidx.compose.material3.ExperimentalMaterial3Api",
         )
     }

@@ -171,7 +171,7 @@ fun IComponent.buildReservationFormModel(
     asWaitlist: Boolean,
     initialSeats: Int,
 ): ReservationFormModel {
-    val reservations = getService<ReservationServiceInterface>(RpcSerializersModules)
+    val reservations = getService<ReservationServiceInterface>(serializersModules = RpcSerializersModules)
     return ReservationFormModel(
         scope = scope,
         wallet = WalletLookup(reservations),

@@ -47,6 +47,6 @@ class AdminPaymentsModel(
 }
 
 fun IComponent.buildAdminPaymentsModel(scope: CoroutineScope): AdminPaymentsModel {
-    val admin = getService<AdminServiceInterface>(RpcSerializersModules)
+    val admin = getService<AdminServiceInterface>(serializersModules = RpcSerializersModules)
     return AdminPaymentsModel(scope = scope, queries = AdminPaymentsQueries(admin))
 }

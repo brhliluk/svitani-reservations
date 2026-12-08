@@ -53,7 +53,7 @@ class AdminDashboardModel(
 }
 
 fun IComponent.buildAdminDashboardModel(scope: CoroutineScope): AdminDashboardModel {
-    val admin = getService<AdminServiceInterface>(RpcSerializersModules)
+    val admin = getService<AdminServiceInterface>(serializersModules = RpcSerializersModules)
     return AdminDashboardModel(
         scope = scope,
         queries = AdminDashboardQueries(admin),

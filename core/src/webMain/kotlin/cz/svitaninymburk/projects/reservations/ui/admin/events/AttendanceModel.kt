@@ -53,6 +53,6 @@ class AttendanceModel(
 }
 
 fun IComponent.buildAttendanceModel(scope: CoroutineScope, eventId: String, isSeries: Boolean): AttendanceModel {
-    val admin = getService<AdminServiceInterface>(RpcSerializersModules)
+    val admin = getService<AdminServiceInterface>(serializersModules = RpcSerializersModules)
     return AttendanceModel(scope, AttendanceQueries(admin), eventId, isSeries)
 }

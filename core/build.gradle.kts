@@ -48,7 +48,7 @@ val appCommitTime: String = gitOutput("log", "-1", "--format=%cI") ?: "unknown"
 
 version = appVersion
 
-val generateBuildInfo by tasks.registering {
+val generateBuildInfo = tasks.register("generateBuildInfo") {
     description = "Vygeneruje BuildInfo.kt s verzí aplikace"
     val outputDir = layout.buildDirectory.dir("generated/buildinfo/kotlin")
     val version = appVersion
@@ -90,7 +90,7 @@ kotlin {
             freeCompilerArgs.add("-Xjsr305=strict")
         }
     }
-    js(IR) {
+    js {
         useEsModules()
         browser {
             commonWebpackConfig {
@@ -106,7 +106,7 @@ kotlin {
             }
         }
         compilerOptions {
-            target.set("es2015")
+            target.set("es2020")
         }
     }
     wasmJs {
@@ -125,12 +125,12 @@ kotlin {
             }
         }
         compilerOptions {
-            target.set("es2015")
+            target.set("es2020")
         }
     }
     applyDefaultHierarchyTemplate()
     sourceSets {
-        val commonMain by getting {
+        commonMain {
             dependencies {
                 api(projects.shared)
                 implementation(libs.kilua.rpc)
@@ -142,7 +142,7 @@ kotlin {
                 implementation(libs.qrCode)
             }
         }
-        val jvmMain by getting {
+        jvmMain {
             kotlin.srcDir(generateBuildInfo)
             dependencies {
                 implementation(libs.kilua.ssr.server)
@@ -185,14 +185,14 @@ kotlin {
                 implementation(libs.sentry.logback)
             }
         }
-        val commonTest by getting {
+        commonTest {
             dependencies {
                 implementation(kotlin("test"))
                 implementation(kotlin("test-common"))
                 implementation(kotlin("test-annotations-common"))
             }
         }
-        val jvmTest by getting {
+        jvmTest {
             dependencies {
                 implementation(kotlin("test"))
                 implementation(kotlin("test-junit"))
@@ -202,7 +202,7 @@ kotlin {
                 implementation(libs.koin.test)
             }
         }
-        val webMain by getting {
+        webMain {
             dependencies {
                 implementation(libs.kilua)
                 implementation(libs.kilua.bootstrap.icons)
@@ -217,14 +217,11 @@ kotlin {
                 implementation(libs.kilua.tailwindcss)
             }
         }
-        val webTest by getting {
+        webTest {
             dependencies {
                 implementation(libs.kilua.testutils)
             }
         }
-    }
-    compilerOptions {
-        optIn.add("kotlin.uuid.ExperimentalUuidApi")
     }
 }
 

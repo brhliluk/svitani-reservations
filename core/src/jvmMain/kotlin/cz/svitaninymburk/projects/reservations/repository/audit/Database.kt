@@ -164,7 +164,6 @@ class ExposedAuditRepository(private val database: Database? = null) : AuditRepo
 
     override suspend fun record(event: NewAuditEvent): Unit = query {
         AuditEventsTable.insert { it.apply(event) }
-        Unit
     }
 
     override suspend fun recordAll(events: List<NewAuditEvent>): Unit = query {
@@ -172,7 +171,6 @@ class ExposedAuditRepository(private val database: Database? = null) : AuditRepo
         AuditEventsTable.batchInsert(events, shouldReturnGeneratedValues = false) { event ->
             this.apply(event)
         }
-        Unit
     }
 
     override suspend fun findById(id: Uuid): AuditEvent? = query {

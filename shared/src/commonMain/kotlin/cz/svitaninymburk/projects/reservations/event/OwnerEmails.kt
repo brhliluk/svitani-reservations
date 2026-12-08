@@ -24,7 +24,8 @@ fun parseOwnerEmails(rawEntries: List<String>): List<String> {
         for (token in raw.split(OWNER_EMAIL_SPLIT_REGEX)) {
             val trimmed = token.trim()
             if (trimmed.isNotEmpty() && OWNER_EMAIL_PATTERN.matches(trimmed)) {
-                result.getOrPut(normalizeEmail(trimmed)) { trimmed }
+                val key = normalizeEmail(trimmed)
+                if (key !in result) result[key] = trimmed
             }
         }
     }

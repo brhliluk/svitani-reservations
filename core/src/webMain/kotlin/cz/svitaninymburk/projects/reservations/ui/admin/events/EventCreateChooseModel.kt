@@ -30,6 +30,6 @@ class EventCreateChooseModel(
 }
 
 fun IComponent.buildEventCreateChooseModel(scope: CoroutineScope, definitionId: String): EventCreateChooseModel {
-    val event = getService<EventServiceInterface>(RpcSerializersModules)
+    val event = getService<EventServiceInterface>(serializersModules = RpcSerializersModules)
     return EventCreateChooseModel(scope, EventDefinitionTitleQuery(event), definitionId)
 }

@@ -90,8 +90,8 @@ fun IComponent.buildEventPreviewModel(
     eventId: Uuid,
     isSeries: Boolean,
 ): EventPreviewModel {
-    val event = getService<EventServiceInterface>(RpcSerializersModules)
-    val reservations = getService<ReservationServiceInterface>(RpcSerializersModules)
+    val event = getService<EventServiceInterface>(serializersModules = RpcSerializersModules)
+    val reservations = getService<ReservationServiceInterface>(serializersModules = RpcSerializersModules)
     return EventPreviewModel(
         scope = scope,
         queries = EventPreviewQueries(event),

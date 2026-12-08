@@ -147,8 +147,8 @@ class ReservationDetailModel(
 }
 
 fun IComponent.buildReservationDetailModel(scope: CoroutineScope, reservationId: Uuid): ReservationDetailModel {
-    val service = getService<ReservationServiceInterface>(RpcSerializersModules)
-    val authenticated = getService<AuthenticatedReservationServiceInterface>(RpcSerializersModules)
+    val service = getService<ReservationServiceInterface>(serializersModules = RpcSerializersModules)
+    val authenticated = getService<AuthenticatedReservationServiceInterface>(serializersModules = RpcSerializersModules)
     return ReservationDetailModel(
         scope = scope,
         reservationId = reservationId,

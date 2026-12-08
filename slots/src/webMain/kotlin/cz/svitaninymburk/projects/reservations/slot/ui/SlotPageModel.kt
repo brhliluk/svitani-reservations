@@ -192,7 +192,7 @@ class SlotPageModel(
 
 fun IComponent.buildSlotPageModel(scope: CoroutineScope, router: Router): SlotPageModel {
     val rpc = slotService()
-    val reservations = getService<ReservationServiceInterface>(RpcSerializersModules)
+    val reservations = getService<ReservationServiceInterface>(serializersModules = RpcSerializersModules)
     return SlotPageModel(
         scope = scope,
         queries = SlotQueries(rpc),

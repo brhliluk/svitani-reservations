@@ -42,7 +42,7 @@ kotlin {
             mainClass.set(project.extra["mainClassName"]!!.toString())
         }
     }
-    js(IR) {
+    js {
         useEsModules()
         browser {
             commonWebpackConfig {
@@ -54,7 +54,7 @@ kotlin {
         }
         binaries.executable()
         compilerOptions {
-            target.set("es2015")
+            target.set("es2020")
         }
     }
     wasmJs {
@@ -69,12 +69,12 @@ kotlin {
         }
         binaries.executable()
         compilerOptions {
-            target.set("es2015")
+            target.set("es2020")
         }
     }
     applyDefaultHierarchyTemplate()
     sourceSets {
-        val commonMain by getting {
+        commonMain {
             dependencies {
                 implementation(projects.core)
                 if (slotsEnabled) implementation(projects.slots)
@@ -82,13 +82,13 @@ kotlin {
                 implementation(libs.kilua.rpc)
             }
         }
-        val jvmMain by getting {
+        jvmMain {
             kotlin.srcDir("src/$slotsVariant/jvmMain/kotlin")
             dependencies {
                 implementation(libs.ktor.server.netty)
             }
         }
-        val webMain by getting {
+        webMain {
             kotlin.srcDir("src/$slotsVariant/webMain/kotlin")
             dependencies {
                 implementation(libs.kilua)
@@ -99,14 +99,11 @@ kotlin {
                 implementation(libs.kilua.animation)
                 implementation(libs.kilua.ssr)
                 implementation(libs.kilua.tailwindcss)
-                implementation(npm("daisyui", "5.7.50"))
+                implementation(npm("daisyui", "5.8.3"))
                 implementation(npm("@iconify/tailwind4", "1.2.3"))
                 implementation(npm("@iconify-json/heroicons", "1.2.3"))
             }
         }
-    }
-    compilerOptions {
-        optIn.add("kotlin.uuid.ExperimentalUuidApi")
     }
 }
 

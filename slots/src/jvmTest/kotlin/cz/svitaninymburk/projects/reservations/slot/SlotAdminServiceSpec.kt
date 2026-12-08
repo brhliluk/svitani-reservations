@@ -1,5 +1,6 @@
 package cz.svitaninymburk.projects.reservations.slot
 
+import arrow.core.Either
 import cz.svitaninymburk.projects.reservations.audit.AuditActorType
 import cz.svitaninymburk.projects.reservations.audit.AuditCategory
 import cz.svitaninymburk.projects.reservations.audit.AuditEventType
@@ -92,7 +93,7 @@ class SlotAdminServiceSpec {
 
     private fun created(): Uuid = runBlocking {
         val id = admin.createService(draft).getOrNull()!!
-        admin.saveSchedule(id, weekRules(id), emptyList()).getOrNull()!!
+        assertIs<Either.Right<*>>(admin.saveSchedule(id, weekRules(id), emptyList()))
         id
     }
 
@@ -148,8 +149,8 @@ class SlotAdminServiceSpec {
     @Test
     fun updateKeepsPublicationWhichHasItsOwnAction() = runBlocking {
         val id = created()
-        admin.setPublished(id, true).getOrNull()!!
-        admin.updateService(serviceRepo.get(id)!!.copy(title = "Hlídání dětí", isPublished = false)).getOrNull()!!
+        assertIs<Either.Right<*>>(admin.setPublished(id, true))
+        assertIs<Either.Right<*>>(admin.updateService(serviceRepo.get(id)!!.copy(title = "Hlídání dětí", isPublished = false)))
         val stored = serviceRepo.get(id)!!
         assertEquals("Hlídání dětí", stored.title)
         assertTrue(stored.isPublished)
@@ -180,7 +181,7 @@ class SlotAdminServiceSpec {
         reserve(id, LocalDateTime(2026, 10, 22, 9, 0), LocalDateTime(2026, 10, 22, 11, 0))
         reserve(id, LocalDateTime(2026, 10, 27, 9, 0), LocalDateTime(2026, 10, 27, 10, 0), status = Reservation.Status.CANCELLED)
 
-        admin.deleteService(id, refund = true).getOrNull()!!
+        assertIs<Either.Right<*>>(admin.deleteService(id, refund = true))
 
         val (refs, title, refund) = cancelled.single()
         assertEquals(2, refs.size)
@@ -213,10 +214,10 @@ class SlotAdminServiceSpec {
         val id = created()
         reserve(id, LocalDateTime(2026, 10, 22, 9, 0), LocalDateTime(2026, 10, 22, 10, 0))
         val old = AvailabilityException(Uuid.random(), id, LocalDate(2026, 10, 27), closed = true)
-        admin.saveSchedule(id, weekRules(id), listOf(old)).getOrNull()!!
+        assertIs<Either.Right<*>>(admin.saveSchedule(id, weekRules(id), listOf(old)))
 
         val replacement = AvailabilityException(Uuid.random(), id, LocalDate(2026, 10, 22), closed = true)
-        admin.saveSchedule(id, listOf(rule(id, DayOfWeek.TUESDAY, 9, 12)), listOf(replacement)).getOrNull()!!
+        assertIs<Either.Right<*>>(admin.saveSchedule(id, listOf(rule(id, DayOfWeek.TUESDAY, 9, 12)), listOf(replacement)))
 
         assertEquals(listOf(DayOfWeek.TUESDAY), ruleRepo.findByService(id).map { it.dayOfWeek })
         assertEquals(listOf(replacement.id), exceptionRepo.findByService(id).map { it.id })

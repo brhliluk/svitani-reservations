@@ -166,7 +166,7 @@ fun buildAdminSlotServiceModel(
     onDeleted: () -> Unit,
 ): AdminSlotServiceModel {
     val rpc = slotAdminService()
-    val resend = SlotAuditResend(getService<AdminServiceInterface>(RpcSerializersModules))
+    val resend = SlotAuditResend(getService<AdminServiceInterface>(serializersModules = RpcSerializersModules))
     return AdminSlotServiceModel(scope, serviceId, SlotAdminQueries(rpc), SlotAdminMutations(rpc), resend, onDeleted, initialTab)
 }
 

@@ -47,7 +47,7 @@ kotlin {
             freeCompilerArgs.add("-Xjsr305=strict")
         }
     }
-    js(IR) {
+    js {
         useEsModules()
         browser {
             testTask {
@@ -57,7 +57,7 @@ kotlin {
             }
         }
         compilerOptions {
-            target.set("es2015")
+            target.set("es2020")
         }
     }
     wasmJs {
@@ -70,12 +70,12 @@ kotlin {
             }
         }
         compilerOptions {
-            target.set("es2015")
+            target.set("es2020")
         }
     }
     applyDefaultHierarchyTemplate()
     sourceSets {
-        val commonMain by getting {
+        commonMain {
             dependencies {
                 implementation(projects.core)
                 implementation(libs.kilua.rpc)
@@ -86,7 +86,7 @@ kotlin {
                 implementation(libs.kotlinx.serialization.json)
             }
         }
-        val jvmMain by getting {
+        jvmMain {
             dependencies {
                 implementation(libs.bundles.database)
                 implementation(libs.ktor.server.netty)
@@ -94,27 +94,24 @@ kotlin {
                 implementation(libs.koin.core)
             }
         }
-        val jvmTest by getting {
+        jvmTest {
             dependencies {
                 implementation(kotlin("test"))
                 implementation(kotlin("test-junit"))
             }
         }
-        val webMain by getting {
+        webMain {
             dependencies {
                 implementation(libs.kilua)
                 implementation(libs.kilua.routing)
             }
         }
-        val webTest by getting {
+        webTest {
             dependencies {
                 implementation(kotlin("test"))
                 implementation(libs.kilua.testutils)
             }
         }
-    }
-    compilerOptions {
-        optIn.add("kotlin.uuid.ExperimentalUuidApi")
     }
 }
 

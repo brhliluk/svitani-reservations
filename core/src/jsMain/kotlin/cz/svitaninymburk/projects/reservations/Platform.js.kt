@@ -23,8 +23,9 @@ actual fun copyToClipboard(text: String) {
 }
 
 actual fun shareQrImage(imageUrl: String) {
-// 1. Stáhneme obrázek pomocí window.fetch (standardní API)
-    window.fetch(imageUrl).then { response ->
+    // 1. Stáhneme obrázek pomocí window.fetch (standardní API)
+    // Promise se nikam nevrací — chyby loguje .catch na konci řetězu.
+    val _ = window.fetch(imageUrl).then { response ->
         response.blob()
     }.then { blob ->
         val file = File(

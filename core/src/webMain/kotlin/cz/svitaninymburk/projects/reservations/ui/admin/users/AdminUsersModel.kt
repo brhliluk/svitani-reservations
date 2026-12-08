@@ -124,8 +124,8 @@ class AdminUsersModel(
 }
 
 fun IComponent.buildAdminUsersModel(scope: CoroutineScope, currentUserId: Uuid): AdminUsersModel {
-    val admin = getService<AdminServiceInterface>(RpcSerializersModules)
-    val auth = getService<AuthServiceInterface>(RpcSerializersModules)
+    val admin = getService<AdminServiceInterface>(serializersModules = RpcSerializersModules)
+    val auth = getService<AuthServiceInterface>(serializersModules = RpcSerializersModules)
     return AdminUsersModel(
         scope = scope,
         queries = AdminUsersQueries(admin),

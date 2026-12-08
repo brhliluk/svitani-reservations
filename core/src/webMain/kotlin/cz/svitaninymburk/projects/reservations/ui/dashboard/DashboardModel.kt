@@ -59,8 +59,8 @@ class DashboardModel(
 }
 
 fun IComponent.buildDashboardModel(scope: CoroutineScope, router: Router): DashboardModel {
-    val event = getService<EventServiceInterface>(RpcSerializersModules)
-    val reservations = getService<ReservationServiceInterface>(RpcSerializersModules)
+    val event = getService<EventServiceInterface>(serializersModules = RpcSerializersModules)
+    val reservations = getService<ReservationServiceInterface>(serializersModules = RpcSerializersModules)
     return DashboardModel(
         scope = scope,
         queries = DashboardQueries(event),

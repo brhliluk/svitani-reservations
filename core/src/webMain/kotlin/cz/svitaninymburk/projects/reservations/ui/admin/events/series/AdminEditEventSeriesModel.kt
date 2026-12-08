@@ -166,7 +166,7 @@ fun IComponent.buildAdminEditEventSeriesModel(
     scope: CoroutineScope,
     id: String,
 ): AdminEditEventSeriesModel {
-    val admin = getService<AdminServiceInterface>(RpcSerializersModules)
+    val admin = getService<AdminServiceInterface>(serializersModules = RpcSerializersModules)
     return AdminEditEventSeriesModel(
         scope = scope,
         queries = EventSeriesEditQueries(admin),

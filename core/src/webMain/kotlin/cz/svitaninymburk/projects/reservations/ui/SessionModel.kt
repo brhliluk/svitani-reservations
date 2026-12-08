@@ -169,7 +169,7 @@ class SessionModel(
 fun IComponent.buildSessionModel(scope: CoroutineScope): SessionModel =
     SessionModel(
         scope,
-        getService<AuthServiceInterface>(RpcSerializersModules),
-        getService<AuthenticatedReservationServiceInterface>(RpcSerializersModules),
-        getService<LecturerServiceInterface>(RpcSerializersModules),
+        getService<AuthServiceInterface>(serializersModules = RpcSerializersModules),
+        getService<AuthenticatedReservationServiceInterface>(serializersModules = RpcSerializersModules),
+        getService<LecturerServiceInterface>(serializersModules = RpcSerializersModules),
     )

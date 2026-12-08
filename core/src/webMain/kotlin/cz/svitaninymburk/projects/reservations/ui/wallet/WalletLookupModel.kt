@@ -48,7 +48,7 @@ fun IComponent.buildWalletLookupModel(
     initialEmail: String,
 ): WalletLookupModel = WalletLookupModel(
     scope = scope,
-    queries = WalletLookupQueries(getService<ReservationServiceInterface>(RpcSerializersModules)),
+    queries = WalletLookupQueries(getService<ReservationServiceInterface>(serializersModules = RpcSerializersModules)),
     initialCode = initialCode,
     initialEmail = initialEmail,
 )
